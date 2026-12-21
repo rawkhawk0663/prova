@@ -1,0 +1,66 @@
+<p align="center"><img src="bilder/prova_icon.png" height="96" alt="Prova"></p>
+
+<h1 align="center">Prova</h1>
+
+<p align="center"><b>Every scale in every key, on the guitar fretboard.</b></p>
+
+<p align="center">
+  <a href="../../releases/latest"><b>⬇ Download the latest version</b></a> ·
+  <a href="README.md">Deutsch</a>
+</p>
+
+<p align="center"><img src="bilder/griffbrett.png" width="800" alt="G Super Locrian across the whole fretboard, with the notes and their intervals below"></p>
+
+---
+
+Prova shows scales on the guitar fretboard and explains how they are built. Pick the root, the scale and the position at the top, and the fretboard shows every note in the right place and correctly spelt: F♯ in D major, B♭ in F major, C♭ in G Super Locrian.
+
+Prova runs on **Windows** and **Android**, in **English and German**. It needs **no account**, collects **no data**, shows **no ads** and works **offline**.
+
+## Installing
+
+**Windows 10 and 11**
+1. Open the **[latest version](../../releases/latest)**.
+2. Download **`Prova-Setup.exe`** and run it.
+3. The first time, Windows may say “Windows protected your PC”. Click **More info → Run anyway**. This appears because Prova isn’t signed with a paid certificate.
+4. Prova is then in the Start menu.
+
+Without installing: download `Prova-Windows.zip`, unzip it and run `Prova.exe`.
+
+**Android:** Download `Prova-Android.apk` on your phone or tablet and open it. Android may ask whether your browser may install apps. Allow this once. On a phone Prova always runs in landscape so the fretboard is big enough.
+
+**Updates:** Prova never goes online by itself. Under the cog → *About Prova* → *Check for updates* you install a new version with one tap. Your settings are kept.
+
+**Android with Obtainium:** New versions arrive automatically with the [Obtainium](https://obtainium.imranr.dev/) app. In Obtainium choose *Add app* and enter `https://github.com/rawkhawk0663/prova`.
+
+## What Prova does
+
+- **33 scales in all 12 keys:** major and its modes, melodic minor and its modes (including Super Locrian), harmonic minor and its modes, pentatonics, blues, whole tone, diminished, bebop and more.
+- **Correctly spelt:** in seven-note scales every letter appears exactly once, with double flats or sharps where needed. If a key is hard to read (F♭ major, say), Prova shows the easier one next to it (E major).
+- **Where it comes from:** Prova tells you the parent of a mode, for example “G Super Locrian: 7th mode of A♭ melodic minor”.
+- **Switch the labels:** note names, intervals (1, ♭3, ♯11) or degrees. The root always glows in the pink-to-violet gradient.
+- **Positions:** the whole fretboard or one four-fret position. The other notes stay faintly visible. The arrow keys move to the next position.
+- **Listen:** tap a note to hear it, or play the whole scale up and down.
+- **Your guitar:** standard, drop D, DADGAD, open G, open D, half a step down or your own tuning. Plus capo, 12 to 24 frets, left-handed and, if you like, the low string on top.
+- **Names:** international (B, B♭, F♯) or German (H, B, Fis, Es).
+- **Dark or light**, whichever you prefer.
+
+<p align="center"><img src="bilder/lage_hell.png" width="800" alt="Light theme: G Super Locrian in 5th position labelled with intervals"></p>
+
+Right-click (or long-press) a note for a menu: listen, use it as the root, or start the position there.
+
+**Keyboard shortcuts (Windows):** `c d e f g a b` choose the root (with German names `h` is B and `b` is B♭), `#` or `+` raises and `−` lowers it. `←` and `→` change the position, space plays the scale, `1 2 3` switch between notes, intervals and degrees.
+
+<p align="center"><img src="bilder/handy.png" width="720" alt="Prova on a phone in landscape"></p>
+
+## Coming soon
+
+- **Positions and understanding:** three-notes-per-string and CAGED positions, comparison with a scale you know (“Super Locrian is Locrian with a flat fourth”), the chords of the scale.
+- **Practice:** fill the gaps, find intervals, recognise scales, through all keys.
+- **Band:** drums, bass and piano accompany you to match the scale, in rock, funk, swing, bossa nova and ballad styles.
+- **Listening:** Prova listens through the microphone and shows the notes you play, plus a tuner.
+- Later also for bass and ukulele.
+
+## Licence
+
+Prova is free software under the [GPL-3.0](LICENSE). You may use, change and share it. Changed versions must also stay open under the GPL-3.0. The fonts Sora and IBM Plex Sans and the accidentals from Bravura Text (as “ProvaSigns”) are under the SIL Open Font License; the licence texts are in `assets/fonts/`.

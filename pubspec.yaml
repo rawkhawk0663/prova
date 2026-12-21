@@ -1,0 +1,57 @@
+name: prova
+description: "Prova – Tonleitern auf dem Gitarrengriffbrett lernen."
+publish_to: 'none'
+
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  path: ^1.9.1
+  path_provider: ^2.1.6
+  archive: ^4.7.0
+  flutter_soloud: 5.2.3
+  window_manager: ^0.5.1
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/brand/prova_icon.png
+    - assets/fonts/OFL-Sora.txt
+    - assets/fonts/OFL-IBMPlexSans.txt
+    - assets/fonts/OFL-ProvaSigns.txt
+  # Schriften (SIL Open Font License)
+  fonts:
+    - family: Sora
+      fonts:
+        - asset: assets/fonts/Sora-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Sora-Bold.ttf
+          weight: 700
+    - family: Plex
+      fonts:
+        - asset: assets/fonts/IBMPlexSans-Light.ttf
+          weight: 300
+        - asset: assets/fonts/IBMPlexSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/IBMPlexSans-SemiBold.ttf
+          weight: 600
+    # Nur die Vorzeichen ♭ ♯ ♮ 𝄫 𝄪 (Sora und Plex haben sie nicht).
+    - family: ProvaSigns
+      fonts:
+        - asset: assets/fonts/ProvaSigns.otf
