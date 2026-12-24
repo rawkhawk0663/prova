@@ -152,6 +152,11 @@ void main() {
       );
       expect(tester.takeException(), isNull, reason: panel.name);
     }
+    await start(
+      tester,
+      size: const Size(780, 360),
+      settings: ProvaSettings(panel: BottomPanel.chords, positionKind: PatternKind.perString, patternId: 0),
+    );
     await tester.tap(find.text('Akkorde'));
     await tester.pumpAndSettle();
     expect(find.text('Dreiklänge zeigen'), findsOneWidget);

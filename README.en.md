@@ -44,6 +44,7 @@ Without installing: download `Prova-Windows.zip`, unzip it and run `Prova.exe`.
 - **Compare:** Prova puts the closest well-known scale next to yours (or one you choose). What differs glows yellow, the notes of the other scale are dashed. For example: “Super Locrian is Locrian with ♭4 instead of 4”. You can play both one after the other.
 - **Chords of the scale:** triads or seventh chords on every degree (Gm7♭5, A♭m(maj7) …). Tap one to see it on the fretboard and hear it. Prova also tells you which chord a scale fits, for example G Super Locrian over G7alt.
 - **Practise:** three short exercises for every scale and position, through all twelve keys if you like. More [below](#practising).
+- **Band:** drums, bass and piano accompany you to match the scale. More [below](#band).
 - **Your guitar:** standard, drop D, DADGAD, open G, open D, half a step down or your own tuning. Plus capo, 12 to 24 frets, left-handed and, if you like, the low string on top.
 - **Names:** international (B, B♭, F♯) or German (H, B, Fis, Es).
 - **Dark or light**, whichever you prefer.
@@ -68,19 +69,32 @@ Prova remembers what you know and asks the rest more often. Your progress for ea
 
 <p align="center"><img src="bilder/ueben.png" width="800" alt="Overview of the exercises with progress for each position"></p>
 
+## Band
+
+- **Matched to the scale:** Dorian over a minor chord with a major sixth, Mixolydian over I and ♭VII, Super Locrian over G7alt resolving to Cmaj7. Every scale has several chord progressions, and the pentatonic and blues scales also have a 12-bar blues.
+- **Five styles:** rock, funk, swing, bossa nova and ballad, in 4/4 or 3/4, from 50 to 200 beats per minute.
+- **Read along:** the notes of the chord being played light up on the fretboard. Where the scale does not fit, only the chord tones remain.
+- **Travel through the keys:** if you like, the band moves up a fourth every 4 or 8 bars until you have played all twelve keys (every 12 or 24 bars for the blues).
+- **Mix:** each instrument has its own volume and can be muted.
+
+You can change everything while the band plays. The change arrives on the next bar. Prova makes the music itself, with no recordings and no internet. The accompaniments are invented and slightly different each time.
+
+<p align="center"><img src="bilder/band.png" width="800" alt="The band plays G7alt: its notes G, C♭, E♭ and F light up on the fretboard, with chords, tempo and style below"></p>
+
+<p align="center"><img src="bilder/band_einstellen.png" width="800" alt="Setting up the band: style, tempo, metre, chords, key and the volume of the three instruments"></p>
+
 ## Getting around
 
-Below the fretboard you switch between **Notes**, **Compare** and **Chords** (on a phone with the button at the bottom left).
+Below the fretboard you switch between **Notes**, **Compare**, **Chords** and **Band** (on a phone with the button at the bottom left).
 
 Right-click (or long-press) a note for a menu: listen, use it as the root, or start the position there.
 
-**Keyboard shortcuts (Windows):** `c d e f g a b` choose the root (with German names `h` is B and `b` is B♭), `#` or `+` raises and `−` lowers it. `←` and `→` change the position or pattern, space plays the scale, `1 2 3` switch between notes, intervals and degrees, `p` opens the exercises. While practising, Enter moves on, `1` to `4` pick an answer and `Esc` ends the round.
+**Keyboard shortcuts (Windows):** `c d e f g a b` choose the root (with German names `h` is B and `b` is B♭), `#` or `+` raises and `−` lowers it. `←` and `→` change the position or pattern, space plays the scale or the band, `↑` and `↓` change the band's tempo, `1 2 3` switch between notes, intervals and degrees, `p` opens the exercises. While practising, Enter moves on, `1` to `4` pick an answer and `Esc` ends the round.
 
 <p align="center"><img src="bilder/handy.png" width="720" alt="Prova on a phone in landscape"></p>
 
 ## Coming soon
 
-- **Band:** drums, bass and piano accompany you to match the scale, in rock, funk, swing, bossa nova and ballad styles.
 - **Listening:** Prova listens through the microphone and shows the notes you play, plus a tuner.
 - Later also for bass and ukulele.
 

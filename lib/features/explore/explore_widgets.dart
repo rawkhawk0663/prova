@@ -76,7 +76,7 @@ class StripItem extends StatelessWidget {
   final List<Color>? mark;
   final bool sounding;
   final bool? selected;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -229,4 +229,5 @@ String panelName(BottomPanel p) => switch (p) {
   BottomPanel.notes => tr('Töne', 'Notes'),
   BottomPanel.compare => tr('Vergleichen', 'Compare'),
   BottomPanel.chords => tr('Akkorde', 'Chords'),
+  BottomPanel.band => tr('Band', 'Band'),
 };

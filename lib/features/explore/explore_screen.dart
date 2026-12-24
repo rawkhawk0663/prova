@@ -1,13 +1,16 @@
 import 'dart:async';
 import 'dart:math' hide log;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Interval;
 import 'package:flutter/services.dart';
 
 import '../../app/l10n.dart';
+import '../../app/screen_awake.dart';
 import '../../app/theme.dart';
 import '../../app/window_buttons.dart';
 import '../../core/audio/sounds.dart';
+import '../../core/band/band_player.dart';
+import '../../core/band/progressions.dart';
 import '../../core/music/chords.dart';
 import '../../core/music/compare.dart';
 import '../../core/music/guitar.dart';
@@ -22,6 +25,9 @@ import '../../widgets/context_menu.dart';
 import '../../widgets/controls.dart';
 import '../../widgets/fretboard.dart';
 import '../../widgets/visuals.dart';
+import '../band/band_sheet.dart';
+import '../band/band_text.dart';
+import '../band/band_widgets.dart';
 import '../practice/practice_home.dart';
 import '../settings/settings_screen.dart';
 import 'explore_widgets.dart';
@@ -54,9 +60,117 @@ class _ExploreScreenState extends State<ExploreScreen> {
   String? _chordKey;
   final _focus = FocusNode(debugLabel: 'Griffbrett');
 
+  final _band = BandPlayer.instance;
+  late final AppLifecycleListener _lifecycle;
+
+  /// In der Ansicht „Band“ angetippter Akkord (erster Takt), solange sie
+  /// nicht spielt.
+  int? _bandPick;
+  bool _bandWasOn = false;
+
+  /// Die Akkorde der Folge nach ihrem ersten Takt: Auf dem Handy rollt die
+  /// Reihe mit, wenn nicht alle Platz haben.
+  final _chordKeys = <int, GlobalKey>{};
+  BandChord? _bandChord;
+  bool _bandCounting = false;
+  Note? _bandNext;
+
+  @override
+  void initState() {
+    super.initState();
+    _band.addListener(_bandChanged);
+    _band.onKey = (n) => _state.setRoot(n);
+    // Auf dem Handy: Die App ist weg, dann hört auch die Band auf.
+    _lifecycle = AppLifecycleListener(onPause: _band.stop);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Läuft bei jeder Änderung der Einstellungen: Die Band zieht mit.
+    final s = ProvaScope.of(context).settings;
+    _band.setMix(s.bandMix);
+    if (!_band.isOn) return;
+    if (s.sound) {
+      _band.sync(BandSpec.of(s));
+    } else {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _band.stop());
+    }
+  }
+
+  /// Nur neu zeichnen, wenn sich etwas Sichtbares ändert, nicht bei jedem
+  /// Schlag (die Punkte für die Schläge zeichnen sich selbst).
+  void _bandChanged() {
+    if (!mounted) return;
+    final m = _band.moment;
+    final on = _band.isOn;
+    if (on == _bandWasOn &&
+        identical(m?.chord, _bandChord) &&
+        (m?.counting ?? false) == _bandCounting &&
+        m?.nextRoot == _bandNext) {
+      return;
+    }
+    if (on != _bandWasOn) ScreenAwake.set(on);
+    setState(() {
+      _bandWasOn = on;
+      _bandChord = m?.chord;
+      _bandCounting = m?.counting ?? false;
+      _bandNext = m?.nextRoot;
+    });
+    if (on && context.compact) WidgetsBinding.instance.addPostFrameCallback((_) => _showSoundingChord());
+    if (_band.failed) _say(tr('Der Ton lässt sich nicht starten.', 'Sound could not be started.'));
+  }
+
+  void _showSoundingChord() {
+    final bar = _band.moment?.bar;
+    if (!mounted || bar == null || _state.settings.panel != BottomPanel.band) return;
+    for (final (_, from, n) in _state.settings.bandProgression.spans) {
+      final item = _chordKeys[from]?.currentContext;
+      if (bar < from || bar >= from + n || item == null) continue;
+      Scrollable.ensureVisible(item, alignment: 0.5, duration: const Duration(milliseconds: 250));
+    }
+  }
+
+  void _say(String text, {SnackBarAction? action}) {
+    final m = ScaffoldMessenger.maybeOf(context);
+    m?.hideCurrentSnackBar();
+    m?.showSnackBar(SnackBar(content: Text(text), action: action));
+  }
+
+  Future<void> _startBand() async {
+    if (_playing) _stop();
+    final s = _state.settings;
+    if (!s.sound) {
+      _say(
+        tr('Der Ton ist ausgeschaltet.', 'Sound is off.'),
+        action: SnackBarAction(
+          label: tr('Einschalten', 'Turn on'),
+          onPressed: () {
+            _state.update((x) => x.sound = true);
+            _startBand();
+          },
+        ),
+      );
+      return;
+    }
+    setState(() => _bandPick = null);
+    _band.setMix(s.bandMix);
+    await _band.start(BandSpec.of(s));
+  }
+
+  Future<void> _openBand() async {
+    await showBandSheet(context);
+    _focus.requestFocus();
+  }
+
   @override
   void dispose() {
     _run++;
+    _band.removeListener(_bandChanged);
+    _band.onKey = null;
+    _band.stop();
+    _lifecycle.dispose();
+    ScreenAwake.set(false);
     _clear?.cancel();
     _focus.dispose();
     super.dispose();
@@ -85,11 +199,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// Griffbrett eine Oktave ab dem tiefsten Grundton, in einer Lage alle Töne
   /// der Lage von unten nach oben.
   Future<void> _togglePlay() async {
+    if (_band.isOn) {
+      _band.stop();
+      return;
+    }
     if (_playing) {
       _stop();
       return;
     }
     final s = _state.settings;
+    if (s.panel == BottomPanel.band) {
+      await _startBand();
+      return;
+    }
     final pattern = s.pattern;
     if (pattern != null) {
       final cells = _patternRun(s.scale, s.guitar, pattern);
@@ -179,11 +301,26 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
     setState(() => _chord = chord.degree);
     if (!_state.settings.sound) return;
-    // Enge Lage ab dem Grundton zwischen A2 und Gis3.
-    final base = 45 + mod(chord.root.pitchClass - 9, 12);
-    final tones = [for (final st in chord.semitones) base + st];
-    if (chord.isTriad) tones.add(base + 12);
+    _strum(chord.root.pitchClass, chord.semitones);
+  }
+
+  /// Enge Lage ab dem Grundton zwischen A2 und Gis3.
+  void _strum(int root, List<int> semitones) {
+    final base = 45 + mod(root - 9, 12);
+    final tones = [for (final st in semitones) base + st];
+    if (tones.length == 3) tones.add(base + 12);
     Sounds.instance.strum(tones);
+  }
+
+  /// In der Ansicht „Band“: Akkord zeigen und anschlagen, solange sie nicht spielt.
+  void _tapBandChord(BandChord chord, int bar) {
+    if (_bandPick == bar) {
+      setState(() => _bandPick = null);
+      return;
+    }
+    setState(() => _bandPick = bar);
+    final s = _state.settings;
+    if (s.sound) _strum(chord.rootIn(s.scale).pitchClass, chord.semitones);
   }
 
   void _stop() {
@@ -257,6 +394,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         MenuAction('notes', Icons.music_note_rounded, tr('Töne zeigen', 'Show the notes')),
         MenuAction('compare', Icons.compare_arrows_rounded, tr('Mit $other vergleichen', 'Compare with $other')),
         MenuAction('chords', Icons.piano_rounded, tr('Akkorde zeigen', 'Show the chords')),
+        MenuAction('band', Icons.groups_rounded, tr('Mit der Band spielen', 'Play with the band')),
         if (s.panel == BottomPanel.compare) ...[
           MenuAction(
             'pick',
@@ -282,6 +420,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
         _state.setPanel(BottomPanel.compare);
       case 'chords':
         _state.setPanel(BottomPanel.chords);
+      case 'band':
+        _state.setPanel(BottomPanel.band);
       case 'pick':
         await _chooseCompare();
       case 'both':
@@ -294,12 +434,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   Future<void> _openSettings() async {
     _stop();
+    _band.stop();
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
     _focus.requestFocus();
   }
 
   Future<void> _openPractice() async {
     _stop();
+    _band.stop();
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PracticeHome()));
     _focus.requestFocus();
   }
@@ -350,6 +492,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
     if (key == LogicalKeyboardKey.arrowLeft) {
       _state.stepPosition(-1);
+      return KeyEventResult.handled;
+    }
+    if (_state.settings.panel == BottomPanel.band &&
+        (key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowDown)) {
+      TempoStepper.step(_state, key == LogicalKeyboardKey.arrowUp ? 1 : -1);
       return KeyEventResult.handled;
     }
     if (e is KeyRepeatEvent) return KeyEventResult.ignored;
@@ -410,8 +557,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
     if (_chordKey != key) {
       _chordKey = key;
       _chord = null;
+      _bandPick = null;
     }
-    final view = _View.of(s, _chord);
+    final view = _View.of(s, _chord, _bandChordNow(s));
     return Scaffold(
       body: Focus(
         focusNode: _focus,
@@ -424,6 +572,21 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ),
       ),
     );
+  }
+
+  /// Der Akkord, der in der Ansicht „Band“ auf dem Griffbrett leuchtet: der
+  /// klingende oder der angetippte.
+  BandChord? _bandChordNow(ProvaSettings s) {
+    if (s.panel != BottomPanel.band) return null;
+    final m = _band.moment;
+    if (_band.isOn) {
+      // Eben umgestellt und noch nicht zu hören: nichts Falsches zeigen.
+      final fits = m != null && !m.counting && m.scale.root == s.root && m.scale.type.id == s.scaleId;
+      return fits ? m.chord : null;
+    }
+    final bars = s.bandProgression.bars;
+    final pick = _bandPick;
+    return pick == null || pick >= bars.length ? null : bars[pick];
   }
 
   /// Computer und Tablet: Kopfzeile oben, Griffbrett mit Lage und Tönen als
@@ -485,6 +648,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
                               selected: s.chordSize,
                               onChanged: _state.setChordSize,
                             ),
+                          if (s.panel == BottomPanel.band)
+                            Wrap(
+                              spacing: 20,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                BeatDots(player: _band, beats: s.bandThree ? 3 : 4),
+                                TempoStepper(state: _state),
+                                _bandButton(s),
+                              ],
+                            ),
                         ],
                       ),
                     ],
@@ -545,11 +719,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
                       ),
                     ),
             ),
+            if (s.panel == BottomPanel.band) ...[
+              const SizedBox(width: 10),
+              BeatDots(player: _band, beats: s.bandThree ? 3 : 4),
+              const SizedBox(width: 12),
+              _bandButton(s),
+            ],
           ],
         ),
       ],
     );
   }
+
+  Widget _bandButton(ProvaSettings s) => ProvaButton(
+    label: context.compact ? '${s.bandStyle.label} ${s.bandTempo}' : s.bandStyle.label,
+    tooltip: tr('Band einstellen', 'Set up the band'),
+    chevron: true,
+    onTap: _openBand,
+  );
 
   Widget _header(ProvaSettings s, _View view) {
     final compact = context.compact;
@@ -584,16 +771,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
         ],
       ),
     );
+    final busy = _playing || _band.isOn;
     final play = compact || context.screenSize.width < 1000
         ? IconAction(
-            icon: _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
-            tooltip: _playing ? tr('Anhalten', 'Stop') : tr('Abspielen', 'Play'),
+            icon: busy ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            tooltip: busy ? tr('Anhalten', 'Stop') : tr('Abspielen', 'Play'),
             solid: true,
             onTap: _togglePlay,
           )
         : ProvaButton(
-            label: _playing ? tr('Anhalten', 'Stop') : tr('Abspielen', 'Play'),
-            icon: _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            label: busy ? tr('Anhalten', 'Stop') : tr('Abspielen', 'Play'),
+            icon: busy ? Icons.stop_rounded : Icons.play_arrow_rounded,
             solid: true,
             onTap: _togglePlay,
           );
@@ -669,6 +857,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// Ein, zwei kurze Sätze zu dem, was gerade zu sehen ist.
   String _subtitle(ProvaSettings s, _View view) {
     final scale = s.scale;
+    if (s.panel == BottomPanel.band) {
+      final next = _band.moment?.nextRoot;
+      if (next != null) {
+        final name = noteName(next, s.naming);
+        return tr('Gleich geht es in $name weiter.', '$name is next.');
+      }
+      final chord = view.bandChord;
+      return chord == null
+          ? BandText.overview(s.bandProgression, scale, s.naming)
+          : BandText.chord(chord, scale, s.naming);
+    }
     final cmp = view.comparison;
     if (cmp != null) {
       final other = ScaleText.full(cmp.other, s.naming);
@@ -707,6 +906,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
     LabelMode.degrees => '${idx + 1}',
   };
 
+  /// Beschriftung für einen Ton ausserhalb der Tonleiter. Eine Stufe hat er
+  /// nicht, dann steht das Intervall.
+  String _labelOutside(ProvaSettings s, Scale scale, Note n) {
+    if (s.labels == LabelMode.names) return noteName(n, s.naming);
+    final degree = mod(n.letter.index - scale.root.letter.index, 7) + 1;
+    return intervalLabel(Interval(degree, mod(n.pitchClass - scale.root.pitchClass, 12)));
+  }
+
   Widget _board(ProvaSettings s, _View view) {
     final scale = s.scale;
     final guitar = s.guitar;
@@ -714,6 +921,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
     final cmp = view.comparison;
     final chord = view.chord;
     final chordSteps = chord?.steps.toSet();
+    final band = view.bandChord;
+    final bandRoot = band?.rootIn(scale).pitchClass;
+    final bandNotes = {for (final n in band?.notesIn(scale) ?? const <Note>[]) n.pitchClass: n};
     final dots = <BoardDot>[];
     for (var str = 1; str <= 6; str++) {
       for (var f = guitar.capo; f <= guitar.frets; f++) {
@@ -722,6 +932,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
         final inside = pattern == null || pattern.contains(p);
         final idx = scale.indexOf(pc);
         if (idx == null) {
+          // Akkordton der Band, der nicht zur Tonleiter gehört.
+          final n = bandNotes[pc];
+          if (n != null && inside) {
+            dots.add(BoardDot(p, _labelOutside(s, scale, n), pc == bandRoot ? DotKind.chordRoot : DotKind.chord));
+          }
           // Beim Vergleich: hier läge ein Ton der anderen Tonleiter.
           if (cmp != null && inside) {
             final o = cmp.other.indexOf(pc);
@@ -731,10 +946,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
           }
           continue;
         }
-        final label = _labelFor(s, scale, idx);
+        final own = band != null && band.away ? bandNotes[pc] : null;
+        final label = own != null ? _labelOutside(s, scale, own) : _labelFor(s, scale, idx);
         DotKind kind;
         if (!inside) {
           kind = DotKind.faded;
+        } else if (band != null && (band.away || bandNotes.containsKey(pc))) {
+          kind = !bandNotes.containsKey(pc) ? DotKind.faded : (pc == bandRoot ? DotKind.chordRoot : DotKind.chord);
         } else if (chordSteps != null) {
           kind = !chordSteps.contains(idx) ? DotKind.faded : (idx == chord!.degree ? DotKind.chordRoot : DotKind.chord);
         } else if (idx == 0) {
@@ -805,6 +1023,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// Die Reihe unter dem Griffbrett: Töne (auch beim Vergleich) oder Akkorde.
   List<Widget> _strip(ProvaSettings s, _View view) {
     final scale = s.scale;
+    if (s.panel == BottomPanel.band) {
+      final m = _band.moment;
+      final live = _band.isOn && view.bandChord != null ? m?.bar : null;
+      return [
+        for (final (c, from, n) in s.bandProgression.spans)
+          StripItem(
+            key: _chordKeys.putIfAbsent(from, GlobalKey.new),
+            title: c.symbol(scale, s.naming),
+            detail: BandText.bars(from, n),
+            mark: view.bandChord != null && (live ?? _bandPick ?? -1) >= from && (live ?? _bandPick ?? -1) < from + n
+                ? ProvaColors.mint
+                : null,
+            sounding: live != null && live >= from && live < from + n,
+            selected: _band.isOn ? null : _bandPick == from,
+            onTap: _band.isOn ? null : () => _tapBandChord(c, from),
+          ),
+      ];
+    }
     if (s.panel == BottomPanel.chords) {
       return [
         for (final c in view.chords)
@@ -837,9 +1073,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
 /// Was gerade gezeigt wird: Vergleich und Akkorde, aus den Einstellungen
 /// berechnet.
 class _View {
-  _View(this.comparison, this.chords, this.chord);
+  _View(this.comparison, this.chords, this.chord, this.bandChord);
 
-  factory _View.of(ProvaSettings s, int? chordDegree) {
+  factory _View.of(ProvaSettings s, int? chordDegree, BandChord? bandChord) {
     final scale = s.scale;
     final cmp = s.panel == BottomPanel.compare ? ScaleComparison(scale, Scale(s.root, s.compareType)) : null;
     final chords = s.panel == BottomPanel.chords ? ScaleChords.of(scale, s.chordSize) : const <ScaleChord>[];
@@ -847,10 +1083,11 @@ class _View {
     for (final c in chords) {
       if (c.degree == chordDegree) chord = c;
     }
-    return _View(cmp, chords, chord);
+    return _View(cmp, chords, chord, bandChord);
   }
 
   final ScaleComparison? comparison;
   final List<ScaleChord> chords;
   final ScaleChord? chord;
+  final BandChord? bandChord;
 }

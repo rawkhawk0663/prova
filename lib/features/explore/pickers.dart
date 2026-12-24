@@ -11,8 +11,8 @@ import '../../widgets/controls.dart';
 import '../../widgets/visuals.dart';
 
 /// Rahmen für die Auswahl-Fenster: Titel, Inhalt zum Scrollen, Schliessen.
-class _PickerDialog extends StatelessWidget {
-  const _PickerDialog({required this.title, required this.child, this.footer, this.maxWidth = 760});
+class PickerDialog extends StatelessWidget {
+  const PickerDialog({super.key, required this.title, required this.child, this.footer, this.maxWidth = 760});
   final String title;
   final Widget child;
   final Widget? footer;
@@ -66,7 +66,7 @@ Future<Note?> pickRoot(
 }) {
   return showDialog<Note>(
     context: context,
-    builder: (context) => _PickerDialog(
+    builder: (context) => PickerDialog(
       title: tr('Grundton wählen', 'Choose the root'),
       maxWidth: 640,
       footer: Text(
@@ -252,7 +252,7 @@ class _KeyButton extends StatelessWidget {
 Future<String?> pickScale(BuildContext context, {required String currentId}) {
   return showDialog<String>(
     context: context,
-    builder: (context) => _PickerDialog(
+    builder: (context) => PickerDialog(
       title: tr('Tonleiter wählen', 'Choose a scale'),
       maxWidth: 920,
       child: _ScaleList(currentId: currentId),
@@ -422,7 +422,7 @@ class _PatternPickerState extends State<_PatternPicker> {
     final tooLong = _kind == PatternKind.perString ? Patterns.perStringTooLong(scale, guitar) : const <(int, int)>[];
     final same = _kind == widget.kind;
     final compact = context.compact;
-    return _PickerDialog(
+    return PickerDialog(
       title: tr('Lage wählen', 'Choose a position'),
       maxWidth: 760,
       footer: Text(_footer(desktop), style: body(14, color: ProvaColors.muted)),

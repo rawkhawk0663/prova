@@ -12,6 +12,7 @@ import 'package:prova/core/music/names.dart';
 import 'package:prova/core/music/note.dart';
 import 'package:prova/core/music/patterns.dart';
 import 'package:prova/app/window_buttons.dart';
+import 'package:prova/core/band/band_player.dart';
 import 'package:prova/core/music/guitar.dart';
 import 'package:prova/core/music/scales.dart';
 import 'package:prova/core/practice/progress.dart';
@@ -23,6 +24,8 @@ import 'package:prova/features/practice/practice_screen.dart';
 import 'package:prova/features/settings/settings_screen.dart';
 import 'package:prova/main.dart';
 import 'package:prova/widgets/fretboard.dart';
+
+import '../test/band_fakes.dart';
 
 const _out = String.fromEnvironment('SHOTS', defaultValue: 'build/screens');
 
@@ -320,6 +323,49 @@ void main() {
             await tester.pump();
           }
         },
+      );
+    }
+  });
+
+  // Paket 4: Band
+  testWidgets('Bildschirmfotos: Band', (tester) async {
+    for (final (suffix, size, mode) in [
+      ('', const Size(1280, 800), ThemeMode.dark),
+      ('_handy', const Size(780, 360), ThemeMode.dark),
+      ('_hell', const Size(1280, 800), ThemeMode.light),
+      ('_klein', const Size(900, 600), ThemeMode.dark),
+    ]) {
+      ProvaSettings s([String scale = 'altered', int? position]) =>
+          ProvaSettings(scaleId: scale, panel: BottomPanel.band, themeMode: mode, positionStart: position);
+      for (final (name, settings, time) in [
+        ('band', s(), 0),
+        ('band_g7alt', s(), 3200),
+        ('band_cmaj7', s(), 6800),
+        ('band_dorisch', s('dorian', 5), 4500),
+        ('band_blues', s('minor_blues'), 4500),
+      ]) {
+        final out = FakeOutput();
+        BandPlayer.instance = BandPlayer(output: out, renderer: FakeRenderer());
+        await _shot(
+          tester,
+          '$name$suffix',
+          settings,
+          size: size,
+          after: () async {
+            if (time == 0) return;
+            await BandPlayer.instance.start(BandSpec.of(settings));
+            await advance(tester, out, Duration(milliseconds: time));
+          },
+        );
+        BandPlayer.instance.stop();
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await _shot(
+        tester,
+        'band_einstellen$suffix',
+        s()..bandRoundsPerKey = 1,
+        size: size,
+        after: () => tester.tap(find.byTooltip('Band einstellen').first),
       );
     }
   });

@@ -400,7 +400,11 @@ class _Shortcuts extends StatelessWidget {
       ),
       ('#  −', tr('Grundton um einen Halbton höher oder tiefer schreiben', 'Raise or lower the root by a semitone')),
       ('← →', tr('Lage oder Muster wechseln', 'Change position or pattern')),
-      (tr('Leertaste', 'Space'), tr('Tonleiter abspielen oder anhalten', 'Play or stop the scale')),
+      (
+        tr('Leertaste', 'Space'),
+        tr('Tonleiter oder Band abspielen und anhalten', 'Play or stop the scale or the band'),
+      ),
+      ('↑ ↓', tr('Band schneller oder langsamer', 'Band faster or slower')),
       (tr('Ü', 'P'), tr('Üben', 'Practise')),
       ('1  2  3', tr('Noten, Intervalle oder Stufen zeigen', 'Show notes, intervals or degrees')),
     ];

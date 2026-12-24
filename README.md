@@ -44,6 +44,7 @@ Ohne Installation: Lade `Prova-Windows.zip` herunter, entpacke die Datei und sta
 - **Vergleichen:** Prova legt die nächstverwandte bekannte Tonleiter daneben (oder eine, die du wählst). Was anders ist, leuchtet gelb, die Töne der anderen Tonleiter sind gestrichelt. Zum Beispiel: „Superlokrisch ist Lokrisch mit ♭4 statt 4“. Auf Wunsch hörst du beide nacheinander.
 - **Akkorde der Tonleiter:** Drei- oder Vierklänge auf jeder Stufe (Gm7♭5, Asm(maj7) …). Antippen zeigt den Akkord auf dem Griffbrett und spielt ihn. Dazu sagt Prova, zu welchem Akkord eine Tonleiter passt, zum Beispiel G-Superlokrisch zu G7alt.
 - **Üben:** Drei kurze Übungen für jede Tonleiter und Lage, auf Wunsch durch alle zwölf Tonarten im Quintenzirkel. Mehr dazu [weiter unten](#üben).
+- **Band:** Schlagzeug, Bass und Klavier begleiten dich passend zur Tonleiter. Mehr dazu [weiter unten](#band).
 - **Deine Gitarre:** Standard, Drop D, DADGAD, Open G, Open D, einen halben Ton tiefer oder eine eigene Stimmung. Dazu Kapodaster, 12 bis 24 Bünde, Linkshänder und auf Wunsch die tiefe Saite oben.
 - **Namen:** deutsch (H, B, Fis, Es) oder international (B, B♭, F♯).
 - **Dunkel oder hell**, ganz nach Geschmack.
@@ -68,19 +69,32 @@ Prova merkt sich, was schon sitzt, und fragt Unsicheres öfter. Der Fortschritt 
 
 <p align="center"><img src="bilder/ueben.png" width="800" alt="Übersicht der Übungen mit dem Fortschritt für jede Lage"></p>
 
+## Band
+
+- **Passend zur Tonleiter:** Dorisch über Moll mit grosser Sexte, Mixolydisch über I und ♭VII, Superlokrisch über G7alt mit Auflösung nach Cmaj7. Jede Tonleiter hat mehrere Akkordfolgen, die Pentatoniken und Blues-Tonleitern dazu einen 12-Takte-Blues.
+- **Fünf Stile:** Rock, Funk, Swing, Bossa nova und Ballade, im 4/4- oder 3/4-Takt, mit 50 bis 200 Schlägen pro Minute.
+- **Mitlesen:** Die Töne des klingenden Akkords leuchten auf dem Griffbrett. Wo die Tonleiter nicht passt, bleiben nur die Akkordtöne übrig.
+- **Tonart wandern lassen:** Auf Wunsch geht es alle 4 oder 8 Takte eine Quarte höher, bis du durch alle zwölf Tonarten bist (beim Blues alle 12 oder 24 Takte).
+- **Mischen:** Jedes Instrument hat seinen eigenen Regler und lässt sich stummschalten.
+
+Du kannst alles ändern, während die Band spielt. Der Wechsel kommt auf dem nächsten Takt. Die Musik entsteht in Prova selbst, ohne Aufnahmen und ohne Internet. Die Begleitungen sind erfunden und jedes Mal ein wenig anders.
+
+<p align="center"><img src="bilder/band.png" width="800" alt="Die Band spielt G7alt: Seine Töne G, Ces, Es und F leuchten auf dem Griffbrett, darunter stehen Akkorde, Tempo und Stil"></p>
+
+<p align="center"><img src="bilder/band_einstellen.png" width="800" alt="Band einstellen: Stil, Tempo, Takt, Akkorde, Tonart und die Lautstärke der drei Instrumente"></p>
+
 ## Bedienung
 
-Unter dem Griffbrett schaltest du zwischen **Töne**, **Vergleichen** und **Akkorde** um (auf dem Handy über den Knopf unten links).
+Unter dem Griffbrett schaltest du zwischen **Töne**, **Vergleichen**, **Akkorde** und **Band** um (auf dem Handy über den Knopf unten links).
 
 Rechtsklick (oder langes Drücken) auf einen Ton öffnet ein Menü: anhören, als Grundton nehmen oder die Lage dort beginnen.
 
-**Tastenkürzel (Windows):** `c d e f g a h` wählen den Grundton, `b` das B, `#` oder `+` erhöht und `−` erniedrigt ihn. `←` und `→` wechseln Lage oder Muster, die Leertaste spielt die Tonleiter ab, `1 2 3` schalten zwischen Noten, Intervallen und Stufen, `ü` öffnet die Übungen. Beim Üben geht es mit der Eingabetaste weiter, `1` bis `4` wählen eine Antwort, `Esc` beendet die Runde.
+**Tastenkürzel (Windows):** `c d e f g a h` wählen den Grundton, `b` das B, `#` oder `+` erhöht und `−` erniedrigt ihn. `←` und `→` wechseln Lage oder Muster, die Leertaste spielt die Tonleiter oder die Band ab, `↑` und `↓` ändern das Tempo der Band, `1 2 3` schalten zwischen Noten, Intervallen und Stufen, `ü` öffnet die Übungen. Beim Üben geht es mit der Eingabetaste weiter, `1` bis `4` wählen eine Antwort, `Esc` beendet die Runde.
 
 <p align="center"><img src="bilder/handy.png" width="720" alt="Prova auf dem Handy im Querformat"></p>
 
 ## Kommt bald
 
-- **Band:** Schlagzeug, Bass und Klavier begleiten passend zur Tonleiter, in Rock, Funk, Swing, Bossa nova und Ballade.
 - **Zuhören:** Prova hört über das Mikrofon mit und zeigt die gespielten Töne, dazu ein Stimmgerät.
 - Später auch für Bass und Ukulele.
 

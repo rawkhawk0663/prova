@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../app/l10n.dart';
+import 'band/groove.dart';
+import 'band/progressions.dart';
 import 'music/guitar.dart';
 import 'music/compare.dart';
 import 'music/names.dart';
@@ -18,6 +20,9 @@ enum BottomPanel {
 
   /// Die Akkorde der Tonleiter.
   chords,
+
+  /// Die Begleitband und ihre Akkordfolge.
+  band,
 }
 
 /// Alles, was Prova sich merkt. Gespeichert in `einstellungen.json`.
@@ -47,7 +52,18 @@ class ProvaSettings {
     this.practiceAskNames = false,
     this.practiceHear = true,
     this.practiceAllScales = false,
-  }) : customOffsets = customOffsets ?? List.filled(6, 0);
+    this.bandStyle = BandStyle.swing,
+    Map<String, int>? bandTempos,
+    this.bandThree = false,
+    this.bandRoundsPerKey = 0,
+    Map<String, String>? bandProgressions,
+    Map<Instrument, double>? bandVolumes,
+    Set<Instrument>? bandMuted,
+  }) : customOffsets = customOffsets ?? List.filled(6, 0),
+       bandTempos = bandTempos ?? {},
+       bandProgressions = bandProgressions ?? {},
+       bandVolumes = bandVolumes ?? {},
+       bandMuted = bandMuted ?? {};
 
   /// Grundton mit Schreibweise (G, As, Fis …).
   Note root;
@@ -103,6 +119,39 @@ class ProvaSettings {
   /// Üben: aus allen Tonleitern raten statt nur aus den bekannten.
   bool practiceAllScales;
 
+  /// Band: Stil.
+  BandStyle bandStyle;
+
+  /// Band: Tempo pro Stil (fehlt = das übliche des Stils).
+  Map<String, int> bandTempos;
+
+  /// Band: 3/4 statt 4/4.
+  bool bandThree;
+
+  /// Band: nach so vielen Durchgängen eine Quarte weiter, 0 = bleibt.
+  int bandRoundsPerKey;
+
+  /// Band: gewählte Akkordfolge pro Tonleiter (fehlt = die typische).
+  Map<String, String> bandProgressions;
+
+  /// Band: Lautstärke pro Instrument, 0 bis 1 (fehlt = 0.8).
+  Map<Instrument, double> bandVolumes;
+  Set<Instrument> bandMuted;
+
+  static const minTempo = 50, maxTempo = 200;
+
+  int get bandTempo => bandTempos[bandStyle.name] ?? bandStyle.defaultTempo;
+  set bandTempo(int v) => bandTempos[bandStyle.name] = v.clamp(minTempo, maxTempo);
+
+  Progression get bandProgression => Progressions.pick(scaleType, bandProgressions[scaleId]);
+
+  double bandVolume(Instrument i) => bandVolumes[i] ?? 0.8;
+
+  /// Was wirklich zu hören ist: stummgeschaltet = 0.
+  Map<Instrument, double> get bandMix => {
+    for (final i in Instrument.values) i: bandMuted.contains(i) ? 0 : bandVolume(i),
+  };
+
   ScaleType get scaleType => Scales.byId(scaleId);
   Scale get scale => Scale(root, scaleType);
   Tuning get tuning => Tuning.byId(tuningId, customOffsets: customOffsets);
@@ -147,6 +196,13 @@ class ProvaSettings {
     'practiceAskNames': practiceAskNames,
     'practiceHear': practiceHear,
     'practiceAllScales': practiceAllScales,
+    'bandStyle': bandStyle.name,
+    'bandTempos': bandTempos,
+    'bandThree': bandThree,
+    'bandRoundsPerKey': bandRoundsPerKey,
+    'bandProgressions': bandProgressions,
+    'bandVolumes': {for (final e in bandVolumes.entries) e.key.name: e.value},
+    'bandMuted': [for (final i in bandMuted) i.name],
   };
 
   factory ProvaSettings.fromJson(Map<String, dynamic> j) {
@@ -157,6 +213,7 @@ class ProvaSettings {
       return fallback;
     }
 
+    Map<String, dynamic> map(Object? v) => v is Map<String, dynamic> ? v : const {};
     int intOr(Object? v, int fallback) => v is num ? v.toInt() : fallback;
     final offsets = (j['customOffsets'] is List)
         ? [
@@ -192,6 +249,25 @@ class ProvaSettings {
       practiceAskNames: j['practiceAskNames'] == true,
       practiceHear: j['practiceHear'] != false,
       practiceAllScales: j['practiceAllScales'] == true,
+      bandStyle: byName(BandStyle.values, j['bandStyle'], BandStyle.swing),
+      bandTempos: {
+        for (final e in map(j['bandTempos']).entries)
+          if (e.value is num) e.key: (e.value as num).toInt().clamp(minTempo, maxTempo),
+      },
+      bandThree: j['bandThree'] == true,
+      bandRoundsPerKey: intOr(j['bandRoundsPerKey'], 0).clamp(0, 2),
+      bandProgressions: {
+        for (final e in map(j['bandProgressions']).entries)
+          if (e.value is String) e.key: e.value as String,
+      },
+      bandVolumes: {
+        for (final i in Instrument.values)
+          if (map(j['bandVolumes'])[i.name] case final num v) i: v.toDouble().clamp(0.0, 1.0),
+      },
+      bandMuted: {
+        for (final i in Instrument.values)
+          if (j['bandMuted'] is List && (j['bandMuted'] as List).contains(i.name)) i,
+      },
     );
   }
 }
