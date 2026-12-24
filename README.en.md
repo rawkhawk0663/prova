@@ -43,8 +43,10 @@ Without installing: download `Prova-Windows.zip`, unzip it and run `Prova.exe`.
 - **Listen:** tap a note to hear it, play the scale up and down, or in a position the whole pattern from bottom to top.
 - **Compare:** Prova puts the closest well-known scale next to yours (or one you choose). What differs glows yellow, the notes of the other scale are dashed. For example: “Super Locrian is Locrian with ♭4 instead of 4”. You can play both one after the other.
 - **Chords of the scale:** triads or seventh chords on every degree (Gm7♭5, A♭m(maj7) …). Tap one to see it on the fretboard and hear it. Prova also tells you which chord a scale fits, for example G Super Locrian over G7alt.
-- **Practise:** three short exercises for every scale and position, through all twelve keys if you like. More [below](#practising).
+- **Practise:** four short exercises for every scale and position, through all twelve keys if you like. More [below](#practising).
 - **Band:** drums, bass and piano accompany you to match the scale. More [below](#band).
+- **Listening:** Prova listens through the microphone and shows on the fretboard what you play. More [below](#listening).
+- **Tuner:** for every tuning, including your own.
 - **Your guitar:** standard, drop D, DADGAD, open G, open D, half a step down or your own tuning. Plus capo, 12 to 24 frets, left-handed and, if you like, the low string on top.
 - **Names:** international (B, B♭, F♯) or German (H, B, Fis, Es).
 - **Dark or light**, whichever you prefer.
@@ -60,6 +62,7 @@ Without installing: download `Prova-Windows.zip`, unzip it and run `Prova.exe`.
 - **Fill the gaps:** some notes of the position are missing. Tap where they belong.
 - **Find the notes:** “Where is the ♭5?” Find every place in the position. Prova asks for intervals or note names and shows you both afterwards.
 - **Name the scale:** Prova plays or shows a scale and you choose from four names. If you get it wrong, Prova tells you the difference, for example “6 instead of ♭6”, and plays both.
+- **Play the scale:** you play the scale up and back down on your guitar, and Prova checks it note by note. With the notes on the fretboard or by heart.
 
 Prova remembers what you know and asks the rest more often. Your progress for each scale and position stays on your device and can be deleted at any time.
 
@@ -83,20 +86,33 @@ You can change everything while the band plays. The change arrives on the next b
 
 <p align="center"><img src="bilder/band_einstellen.png" width="800" alt="Setting up the band: style, tempo, metre, chords, key and the volume of the three instruments"></p>
 
+## Listening
+
+- **Play along:** switch on the microphone and play. Every note lights up on the fretboard. On a computer, the line at the top also tells you which one it is: “C♭, the ♭4”. A note outside the scale turns red.
+- **With the band:** this also works while the band is playing. Use headphones then, otherwise Prova hears the band too.
+- **Tuning:** play an open string. Prova recognises it and shows whether to tighten or loosen it. Tap a string to hear its note.
+
+The microphone is only on when you switch it on, and the filled sign at the top shows it. **Prova records nothing, stores nothing and sends nothing.** Prova recognises single notes, not chords.
+
+<p align="center"><img src="bilder/zuhoeren.png" width="800" alt="Prova is listening: the C that was played has a red ring because it isn’t in G altered"></p>
+
+<p align="center"><img src="bilder/spielen.png" width="800" alt="Play the scale: the first six notes are done, F comes next"></p>
+
+<p align="center"><img src="bilder/stimmen.png" width="800" alt="Tuner: the A string is 24 cents too low"></p>
+
 ## Getting around
 
 Below the fretboard you switch between **Notes**, **Compare**, **Chords** and **Band** (on a phone with the button at the bottom left).
 
 Right-click (or long-press) a note for a menu: listen, use it as the root, or start the position there.
 
-**Keyboard shortcuts (Windows):** `c d e f g a b` choose the root (with German names `h` is B and `b` is B♭), `#` or `+` raises and `−` lowers it. `←` and `→` change the position or pattern, space plays the scale or the band, `↑` and `↓` change the band's tempo, `1 2 3` switch between notes, intervals and degrees, `p` opens the exercises. While practising, Enter moves on, `1` to `4` pick an answer and `Esc` ends the round.
+**Keyboard shortcuts (Windows):** `c d e f g a b` choose the root (with German names `h` is B and `b` is B♭), `#` or `+` raises and `−` lowers it. `←` and `→` change the position or pattern, space plays the scale or the band, `↑` and `↓` change the band's tempo, `1 2 3` switch between notes, intervals and degrees, `p` opens the exercises, `m` switches the microphone on and off, `t` opens the tuner. While practising, Enter moves on, `1` to `4` pick an answer and `Esc` ends the round.
 
 <p align="center"><img src="bilder/handy.png" width="720" alt="Prova on a phone in landscape"></p>
 
 ## Coming soon
 
-- **Listening:** Prova listens through the microphone and shows the notes you play, plus a tuner.
-- Later also for bass and ukulele.
+- Fretboards for bass and ukulele.
 
 ## Licence
 

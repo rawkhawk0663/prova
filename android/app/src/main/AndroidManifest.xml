@@ -1,6 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Internet nur für „Nach Updates suchen“ in den Einstellungen (auf Knopfdruck). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Mikrofon nur auf Wunsch: beim Spielen zuhören, Übung „Tonleiter spielen“,
+         Stimmgerät. Der Ton wird nie aufgenommen, gespeichert oder verschickt. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <application
         android:label="Prova"
         android:name="${applicationName}"

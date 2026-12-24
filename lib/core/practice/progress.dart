@@ -36,9 +36,9 @@ class PracticeProgress {
   // ---------- Schlüssel ----------
 
   /// Ein Ton der Tonleiter ([step] = Stelle) in einer Lage. [exercise]:
-  /// `gaps` oder `find`.
-  static String stepKey(String exercise, ScaleType type, BoardPattern pattern, int step) =>
-      '$exercise|${type.id}|${pattern.kind.name}:${pattern.id}|${type.formula[step]}';
+  /// `gaps`, `find` oder `play`. Ohne Lage = ganzes Griffbrett (nur `play`).
+  static String stepKey(String exercise, ScaleType type, BoardPattern? pattern, int step) =>
+      '$exercise|${type.id}|${pattern == null ? 'all:0' : '${pattern.kind.name}:${pattern.id}'}|${type.formula[step]}';
 
   /// Eine Tonleiter erkennen, gehört oder gesehen.
   static String nameKey(ScaleType type, {required bool hear}) => 'name|${type.id}|${hear ? 'hear' : 'see'}';
@@ -46,7 +46,7 @@ class PracticeProgress {
   // ---------- Übersicht ----------
 
   /// (sicher, alle, schon geübt?) für eine Übung in einer Lage.
-  (int, int, bool) stepsIn(String exercise, ScaleType type, BoardPattern pattern) {
+  (int, int, bool) stepsIn(String exercise, ScaleType type, BoardPattern? pattern) {
     var good = 0;
     var seen = false;
     for (var i = 0; i < type.length; i++) {
@@ -57,7 +57,8 @@ class PracticeProgress {
     return (good, type.length, seen);
   }
 
-  /// Wie sicher eine Lage ist, 0 bis 1, beide Übungen zusammen.
+  /// Wie sicher eine Lage ist, 0 bis 1, beide Übungen zum Antippen zusammen.
+  /// Das Spielen zählt nicht mit: Auch ohne Mikrofon sollen 100 % möglich sein.
   double strengthOf(ScaleType type, BoardPattern pattern) {
     var sum = 0;
     for (final e in const ['gaps', 'find']) {

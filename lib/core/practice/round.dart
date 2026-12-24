@@ -19,6 +19,10 @@ enum Exercise {
 
   /// Prova spielt oder zeigt eine Tonleiter, du wählst den Namen.
   name,
+
+  /// Du spielst die Tonleiter auf der Gitarre, Prova hört zu (siehe
+  /// `PlayRun`, eigener Bildschirm).
+  play,
 }
 
 /// Eine Frage auf dem Griffbrett.
@@ -92,6 +96,7 @@ class PracticeRound {
       Exercise.gaps => _gaps(Scale(root, settings.scaleType)),
       Exercise.find => _find(Scale(root, settings.scaleType)),
       Exercise.name => _name(root),
+      Exercise.play => throw UnsupportedError('Spielen hat einen eigenen Ablauf (PlayRun)'),
     };
   }
 

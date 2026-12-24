@@ -12,13 +12,17 @@ import 'package:prova/core/music/names.dart';
 import 'package:prova/core/music/note.dart';
 import 'package:prova/core/music/patterns.dart';
 import 'package:prova/app/window_buttons.dart';
+import 'package:prova/core/audio/ear.dart';
 import 'package:prova/core/band/band_player.dart';
 import 'package:prova/core/music/guitar.dart';
 import 'package:prova/core/music/scales.dart';
+import 'package:prova/core/practice/play_run.dart';
 import 'package:prova/core/practice/progress.dart';
 import 'package:prova/core/practice/round.dart';
 import 'package:prova/core/prova_state.dart';
 import 'package:prova/core/settings.dart';
+import 'package:prova/features/listen/tuner_screen.dart';
+import 'package:prova/features/practice/play_screen.dart';
 import 'package:prova/features/practice/practice_home.dart';
 import 'package:prova/features/practice/practice_screen.dart';
 import 'package:prova/features/settings/settings_screen.dart';
@@ -26,6 +30,7 @@ import 'package:prova/main.dart';
 import 'package:prova/widgets/fretboard.dart';
 
 import '../test/band_fakes.dart';
+import '../test/listen_fakes.dart';
 
 const _out = String.fromEnvironment('SHOTS', defaultValue: 'build/screens');
 
@@ -366,6 +371,81 @@ void main() {
         s()..bandRoundsPerKey = 1,
         size: size,
         after: () => tester.tap(find.byTooltip('Band einstellen').first),
+      );
+    }
+  });
+
+  // Paket 5: Zuhören
+  testWidgets('Bildschirmfotos: Zuhören', (tester) async {
+    for (final (suffix, size, mode) in [
+      ('', const Size(1280, 800), ThemeMode.dark),
+      ('_handy', const Size(780, 360), ThemeMode.dark),
+      ('_hell', const Size(1280, 800), ThemeMode.light),
+      ('_klein', const Size(900, 600), ThemeMode.dark),
+      ('_mini', const Size(640, 340), ThemeMode.light),
+    ]) {
+      ProvaSettings s({int? position, bool heart = false}) =>
+          ProvaSettings(positionStart: position, themeMode: mode, practiceByHeart: heart);
+      Future<void> shot(
+        String name,
+        ProvaSettings settings,
+        List<double> notes, {
+        Widget? home,
+        MicProblem? problem,
+        bool listen = false,
+      }) async {
+        final mic = FakeMic()..problem = problem;
+        Ear.instance = Ear(input: mic);
+        await _shot(
+          tester,
+          '$name$suffix',
+          settings,
+          size: size,
+          home: home,
+          settle: false,
+          after: () async {
+            if (listen) {
+              await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+              await tester.pump(const Duration(milliseconds: 400));
+            }
+            for (final n in notes) {
+              await mic.play(tester, n, seconds: 0.9);
+            }
+          },
+        );
+        await tester.pump(const Duration(seconds: 6));
+      }
+
+      await shot('hoeren_an', s(), const [], listen: true);
+      await shot('hoeren_richtig', s(), const [51], listen: true);
+      await shot('hoeren_falsch', s(position: 3), const [48], listen: true);
+      await shot('hoeren_fehler', s(), const [], listen: true, problem: MicProblem.failed);
+      await shot('spielen', s(position: 3), const [43, 44, 46, 47, 49, 51], home: const PlayScreen());
+      await shot('spielen_falsch', s(position: 3), const [43, 44, 46, 48], home: const PlayScreen());
+      await shot('spielen_auswendig', s(heart: true), const [43, 44, 46, 47], home: const PlayScreen());
+      await shot('spielen_gesperrt', s(), const [], home: const PlayScreen(), problem: MicProblem.blocked);
+      final run = PlayRun.round(s(position: 3)).single;
+      await shot('stimmen', s(), const [], home: const TunerScreen());
+      await shot('stimmen_tief', s(), const [40, 44.75], home: const TunerScreen());
+      await shot('stimmen_gut', s(), const [40, 45, 50], home: const TunerScreen());
+      // Ganz am Schluss mit einem Fehler unterwegs.
+      final mic = FakeMic();
+      Ear.instance = Ear(input: mic);
+      await _shot(
+        tester,
+        'spielen_ende$suffix',
+        s(position: 3),
+        size: size,
+        home: const PlayScreen(),
+        settle: false,
+        after: () async {
+          await mic.play(tester, run.midis[0].toDouble());
+          await mic.play(tester, 45);
+          for (final m in run.midis.skip(1)) {
+            await mic.play(tester, m.toDouble());
+          }
+          await tester.pump(const Duration(seconds: 1));
+        },
       );
     }
   });

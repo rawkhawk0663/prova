@@ -12,6 +12,7 @@ import '../../core/music/names.dart';
 import '../../core/prova_state.dart';
 import '../../widgets/controls.dart';
 import '../../widgets/visuals.dart';
+import '../listen/tuner_screen.dart';
 import 'update_section.dart';
 
 /// Einstellungen: Gitarre, Namen, Darstellung, Tastenkürzel, Über Prova.
@@ -49,6 +50,16 @@ class SettingsScreen extends StatelessWidget {
                                 trailing: _TuningMenu(state: state),
                               ),
                               if (s.tuningId == Tuning.customId) _CustomTuning(state: state),
+                              _Row(
+                                title: tr('Stimmgerät', 'Tuner'),
+                                detail: tr('Prova hört über das Mikrofon zu.', 'Prova listens through the microphone.'),
+                                trailing: ProvaButton(
+                                  label: tr('Gitarre stimmen', 'Tune the guitar'),
+                                  onTap: () =>
+                                      Navigator.of(context)
+                                          .push(MaterialPageRoute<void>(builder: (_) => const TunerScreen())),
+                                ),
+                              ),
                               _Row(
                                 title: tr('Kapodaster', 'Capo'),
                                 detail: s.capo == 0
@@ -406,6 +417,8 @@ class _Shortcuts extends StatelessWidget {
       ),
       ('↑ ↓', tr('Band schneller oder langsamer', 'Band faster or slower')),
       (tr('Ü', 'P'), tr('Üben', 'Practise')),
+      ('M', tr('Mikrofon ein- und ausschalten', 'Switch the microphone on and off')),
+      ('T', tr('Gitarre stimmen', 'Tune the guitar')),
       ('1  2  3', tr('Noten, Intervalle oder Stufen zeigen', 'Show notes, intervals or degrees')),
     ];
     return _Section(
@@ -483,8 +496,10 @@ class _About extends StatelessWidget {
                     Text('Prova $provaVersion', style: display(17)),
                     Text(
                       tr(
-                        'Tonleitern auf dem Griffbrett. Kein Konto, keine Daten, alles bleibt auf diesem Gerät.',
-                        'Scales on the fretboard. No account, no data, everything stays on this device.',
+                        'Tonleitern auf dem Griffbrett. Kein Konto, keine Daten, alles bleibt auf diesem Gerät. '
+                            'Das Mikrofon ist nur an, wenn du es einschaltest. Prova hört zu, nimmt aber nichts auf.',
+                        'Scales on the fretboard. No account, no data, everything stays on this device. '
+                            'The microphone is only on when you switch it on. Prova listens but never records.',
                       ),
                       style: body(14, color: ProvaColors.muted),
                     ),

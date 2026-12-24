@@ -317,6 +317,7 @@ ThemeData buildProvaTheme(Palette p) {
         fontSize: 16,
         color: p.ink,
       ),
+      actionTextColor: p.ink,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),

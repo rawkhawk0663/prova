@@ -90,6 +90,36 @@ class Patterns {
     return 4;
   }
 
+  /// Die Töne der Tonleiter in einem Muster von tief nach hoch, jeder Ton
+  /// einmal (bei doppelten Tönen der auf der tieferen Saite).
+  static List<FretPosition> run(Scale scale, Guitar guitar, BoardPattern pattern) {
+    final byMidi = <int, FretPosition>{};
+    for (var str = 6; str >= 1; str--) {
+      for (var f = guitar.capo; f <= guitar.frets; f++) {
+        final p = FretPosition(str, f);
+        if (!pattern.contains(p) || !scale.contains(guitar.pitchClassAt(p))) continue;
+        byMidi.putIfAbsent(guitar.midiAt(p), () => p);
+      }
+    }
+    final keys = byMidi.keys.toList()..sort();
+    return [for (final k in keys) byMidi[k]!];
+  }
+
+  /// Tiefster Grundton, der sich spielen lässt (MIDI).
+  static int? lowestRoot(Scale scale, Guitar guitar, BoardPattern? pattern) {
+    int? best;
+    for (var s = 1; s <= 6; s++) {
+      for (var f = guitar.capo; f <= guitar.frets; f++) {
+        final p = FretPosition(s, f);
+        if (pattern != null && !pattern.contains(p)) continue;
+        final midi = guitar.midiAt(p);
+        if (midi % 12 != scale.root.pitchClass) continue;
+        if (best == null || midi < best) best = midi;
+      }
+    }
+    return best;
+  }
+
   // ---------- Vier Bünde ----------
 
   static List<BoardPattern> frets(Guitar guitar) => [

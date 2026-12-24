@@ -52,6 +52,7 @@ class ProvaSettings {
     this.practiceAskNames = false,
     this.practiceHear = true,
     this.practiceAllScales = false,
+    this.practiceByHeart = false,
     this.bandStyle = BandStyle.swing,
     Map<String, int>? bandTempos,
     this.bandThree = false,
@@ -118,6 +119,9 @@ class ProvaSettings {
 
   /// Üben: aus allen Tonleitern raten statt nur aus den bekannten.
   bool practiceAllScales;
+
+  /// Üben: die Tonleiter auswendig spielen, ohne Punkte auf dem Griffbrett.
+  bool practiceByHeart;
 
   /// Band: Stil.
   BandStyle bandStyle;
@@ -196,6 +200,7 @@ class ProvaSettings {
     'practiceAskNames': practiceAskNames,
     'practiceHear': practiceHear,
     'practiceAllScales': practiceAllScales,
+    'practiceByHeart': practiceByHeart,
     'bandStyle': bandStyle.name,
     'bandTempos': bandTempos,
     'bandThree': bandThree,
@@ -249,6 +254,7 @@ class ProvaSettings {
       practiceAskNames: j['practiceAskNames'] == true,
       practiceHear: j['practiceHear'] != false,
       practiceAllScales: j['practiceAllScales'] == true,
+      practiceByHeart: j['practiceByHeart'] == true,
       bandStyle: byName(BandStyle.values, j['bandStyle'], BandStyle.swing),
       bandTempos: {
         for (final e in map(j['bandTempos']).entries)

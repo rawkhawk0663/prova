@@ -12,6 +12,7 @@ import '../../widgets/controls.dart';
 import '../../widgets/visuals.dart';
 import '../explore/explore_widgets.dart';
 import '../explore/pickers.dart';
+import 'play_screen.dart';
 import 'practice_screen.dart';
 import 'practice_text.dart';
 
@@ -181,7 +182,7 @@ class _ExerciseRow extends StatelessWidget {
       return tr('$good von ${all.length} sitzen', '$good of ${all.length} secure');
     }
     final pattern = s.pattern;
-    if (pattern != null) {
+    if (pattern != null || exercise == Exercise.play) {
       final (good, all, seen) = p.stepsIn(exercise.name, s.scaleType, pattern);
       if (!seen) return tr('Noch nie geübt', 'Not practised yet');
       return tr('$good von $all Tönen sitzen', '$good of $all notes secure');
@@ -246,6 +247,13 @@ class _ExerciseRow extends StatelessWidget {
           selected: s.practiceAskNames,
           onChanged: (v) => state.update((x) => x.practiceAskNames = v),
         ),
+      if (exercise == Exercise.play)
+        Segments<bool>(
+          values: const [false, true],
+          labelOf: (heart) => heart ? tr('Auswendig', 'By heart') : tr('Mit Tönen', 'With notes'),
+          selected: s.practiceByHeart,
+          onChanged: (v) => state.update((x) => x.practiceByHeart = v),
+        ),
       if (exercise == Exercise.name) ...[
         Segments<bool>(
           values: const [true, false],
@@ -267,8 +275,11 @@ class _ExerciseRow extends StatelessWidget {
       height: compact ? 32 : 36,
       onTap: silent
           ? null
-          : () =>
-                Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PracticeScreen(exercise: exercise))),
+          : () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => exercise == Exercise.play ? const PlayScreen() : PracticeScreen(exercise: exercise),
+              ),
+            ),
     );
     return Padding(
       padding: EdgeInsets.symmetric(vertical: compact ? 8 : 20),

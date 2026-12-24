@@ -8,6 +8,9 @@ import '../../app/l10n.dart';
 import '../../app/screen_awake.dart';
 import '../../app/theme.dart';
 import '../../app/window_buttons.dart';
+import '../../core/audio/ear.dart';
+import '../../core/audio/note_tracker.dart';
+import '../../core/audio/pitch_detector.dart';
 import '../../core/audio/sounds.dart';
 import '../../core/band/band_player.dart';
 import '../../core/band/progressions.dart';
@@ -19,6 +22,7 @@ import '../../core/music/names.dart';
 import '../../core/music/note.dart';
 import '../../core/music/patterns.dart';
 import '../../core/music/scales.dart';
+import '../../core/practice/play_run.dart';
 import '../../core/prova_state.dart';
 import '../../core/settings.dart';
 import '../../widgets/context_menu.dart';
@@ -28,7 +32,10 @@ import '../../widgets/visuals.dart';
 import '../band/band_sheet.dart';
 import '../band/band_text.dart';
 import '../band/band_widgets.dart';
+import '../listen/mic_widgets.dart';
+import '../listen/tuner_screen.dart';
 import '../practice/practice_home.dart';
+import '../practice/practice_text.dart';
 import '../settings/settings_screen.dart';
 import 'explore_widgets.dart';
 import 'pickers.dart';
@@ -60,6 +67,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
   String? _chordKey;
   final _focus = FocusNode(debugLabel: 'Griffbrett');
 
+  // Zuhören: der Ton, den die Gitarre gerade spielt.
+  final _ear = Ear.instance;
+  late final StreamSubscription<PitchReading> _readings;
+  final _tracker = NoteTracker(lowest: 40, highest: 88);
+  int? _heard;
+  bool _heardAny = false;
+  Timer? _heardTimer;
+  bool _headphoneHint = false;
+
   final _band = BandPlayer.instance;
   late final AppLifecycleListener _lifecycle;
 
@@ -81,7 +97,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
     _band.addListener(_bandChanged);
     _band.onKey = (n) => _state.setRoot(n);
     // Auf dem Handy: Die App ist weg, dann hört auch die Band auf.
-    _lifecycle = AppLifecycleListener(onPause: _band.stop);
+    // Das Mikrofon geht schon aus, sobald Prova nicht mehr zu sehen ist.
+    _lifecycle = AppLifecycleListener(onPause: _band.stop, onHide: () => _ear.stop(this));
+    _ear.addListener(_earChanged);
+    _readings = _ear.readings.listen(_onReading);
   }
 
   @override
@@ -110,7 +129,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
         m?.nextRoot == _bandNext) {
       return;
     }
-    if (on != _bandWasOn) ScreenAwake.set(on);
+    if (on != _bandWasOn) ScreenAwake.set(_band, on);
     setState(() {
       _bandWasOn = on;
       _bandChord = m?.chord;
@@ -129,6 +148,129 @@ class _ExploreScreenState extends State<ExploreScreen> {
       if (bar < from || bar >= from + n || item == null) continue;
       Scrollable.ensureVisible(item, alignment: 0.5, duration: const Duration(milliseconds: 250));
     }
+  }
+
+  // ---------- Zuhören ----------
+
+  bool get _listening => _ear.listensFor(this);
+
+  void _earChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Der Knopf mit dem Mikrofon: aus = Menü, an = ausschalten.
+  Future<void> _micButton(Offset at) async {
+    if (_listening) {
+      await _stopListening();
+      return;
+    }
+    final choice = await showContextMenu<String>(
+      context,
+      at: at,
+      actions: [
+        MenuAction('listen', Icons.mic_rounded, tr('Beim Spielen zuhören', 'Listen while I play')),
+        MenuAction('tune', Icons.tune_rounded, tr('Gitarre stimmen', 'Tune the guitar')),
+      ],
+    );
+    if (choice == 'listen') await _listen();
+    if (choice == 'tune') await _openTuner();
+    _focus.requestFocus();
+  }
+
+  Future<void> _listen() async {
+    final guitar = _state.settings.guitar;
+    _tracker
+      ..lowest = guitar.lowestMidi
+      ..highest = guitar.highestMidi
+      ..reset();
+    _heard = null;
+    _heardAny = false;
+    final ok = await _ear.start(this);
+    if (!mounted) return;
+    final problem = _ear.problem;
+    if (problem != null) {
+      _say(
+        MicHelp.text(problem),
+        action: SnackBarAction(label: MicHelp.action(problem), onPressed: () => MicHelp.act(problem, _listen)),
+      );
+      return;
+    }
+    if (ok) _hintHeadphones();
+  }
+
+  Future<void> _stopListening() async {
+    _heardTimer?.cancel();
+    _heard = null;
+    await _ear.stop(this);
+  }
+
+  /// Band und Mikrofon zusammen: einmal darauf hinweisen.
+  void _hintHeadphones() {
+    if (_headphoneHint || !_listening || !_band.isOn) return;
+    _headphoneHint = true;
+    _say(
+      tr(
+        'Mit Kopfhörern hört Prova nur deine Gitarre und nicht auch die Band.',
+        'With headphones, Prova hears only your guitar and not the band as well.',
+      ),
+    );
+  }
+
+  void _onReading(PitchReading r) {
+    if (!mounted || !_listening) return;
+    final midi = _tracker.add(r);
+    if (midi != null) {
+      _heardTimer?.cancel();
+      _heardTimer = null;
+      if (midi == _heard) return;
+      setState(() {
+        _heard = midi;
+        _heardAny = true;
+      });
+    } else if (_heard != null && _tracker.current == null && _heardTimer == null) {
+      // Verklungen: noch einen Moment stehen lassen, damit man es sieht.
+      _heardTimer = Timer(const Duration(milliseconds: 600), () {
+        _heardTimer = null;
+        if (mounted) setState(() => _heard = null);
+      });
+    }
+  }
+
+  /// Gehört der gespielte Ton nicht hierher? Bei der Auflösung der Band sind
+  /// auch die Akkordtöne richtig.
+  bool _isWrong(int midi, Scale scale, _View view) {
+    final pc = mod(midi, 12);
+    if (scale.contains(pc)) return false;
+    return !(view.bandChord?.notesIn(scale).any((n) => n.pitchClass == pc) ?? false);
+  }
+
+  String _heardText(ProvaSettings s, _View view) {
+    final midi = _heard;
+    if (midi == null) {
+      return _heardAny
+          ? tr('Prova hört zu.', 'Prova is listening.')
+          : tr('Prova hört zu. Spiel einen Ton auf der Gitarre.', 'Prova is listening. Play a note on your guitar.');
+    }
+    final scale = s.scale;
+    final pc = mod(midi, 12);
+    final note = PracticeText.noteOf(scale, pc, s.naming);
+    if (_isWrong(midi, scale, view)) {
+      final name = ScaleText.full(scale, s.naming);
+      return tr('$note gehört nicht zu $name.', '$note isn’t in $name.');
+    }
+    final interval = PracticeText.intervalOf(scale, pc);
+    return interval == '1'
+        ? tr('$note, der Grundton', '$note, the root')
+        : tr('$note, die $interval', '$note, the $interval');
+  }
+
+  Future<void> _openTuner() async {
+    _stop();
+    _band.stop();
+    await _stopListening();
+    if (!mounted) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TunerScreen()));
+    _focus.requestFocus();
   }
 
   void _say(String text, {SnackBarAction? action}) {
@@ -156,6 +298,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     setState(() => _bandPick = null);
     _band.setMix(s.bandMix);
     await _band.start(BandSpec.of(s));
+    if (mounted) _hintHeadphones();
   }
 
   Future<void> _openBand() async {
@@ -169,8 +312,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
     _band.removeListener(_bandChanged);
     _band.onKey = null;
     _band.stop();
+    _heardTimer?.cancel();
+    _readings.cancel();
+    _ear.removeListener(_earChanged);
+    _ear.stop(this);
     _lifecycle.dispose();
-    ScreenAwake.set(false);
+    ScreenAwake.set(_band, false);
     _clear?.cancel();
     _focus.dispose();
     super.dispose();
@@ -214,7 +361,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
     final pattern = s.pattern;
     if (pattern != null) {
-      final cells = _patternRun(s.scale, s.guitar, pattern);
+      final cells = Patterns.run(s.scale, s.guitar, pattern);
       if (cells.isEmpty) return;
       final run = [...cells, ...cells.reversed.skip(1)];
       await _playSteps([
@@ -222,7 +369,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       ]);
       return;
     }
-    final start = _lowestRoot(s.scale, s.guitar, null);
+    final start = Patterns.lowestRoot(s.scale, s.guitar, null);
     if (start == null) return;
     final up = _octave(s.scale, start);
     await _playSteps([
@@ -234,7 +381,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Future<void> _playBoth() async {
     if (_playing) _stop();
     final s = _state.settings;
-    final start = _lowestRoot(s.scale, s.guitar, s.pattern) ?? _lowestRoot(s.scale, s.guitar, null);
+    final start = Patterns.lowestRoot(s.scale, s.guitar, s.pattern) ?? Patterns.lowestRoot(s.scale, s.guitar, null);
     if (start == null) return;
     final other = Scale(s.root, s.compareType);
     await _playSteps([
@@ -278,21 +425,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
   }
 
-  /// Die Töne eines Musters von tief nach hoch, jeder Ton einmal (bei
-  /// doppelten Tönen der auf der tieferen Saite).
-  static List<FretPosition> _patternRun(Scale scale, Guitar guitar, BoardPattern pattern) {
-    final byMidi = <int, FretPosition>{};
-    for (var str = 6; str >= 1; str--) {
-      for (var f = guitar.capo; f <= guitar.frets; f++) {
-        final p = FretPosition(str, f);
-        if (!pattern.contains(p) || !scale.contains(guitar.pitchClassAt(p))) continue;
-        byMidi.putIfAbsent(guitar.midiAt(p), () => p);
-      }
-    }
-    final keys = byMidi.keys.toList()..sort();
-    return [for (final k in keys) byMidi[k]!];
-  }
-
   /// Akkord anschlagen und auf dem Griffbrett zeigen (nochmals antippen: aus).
   void _tapChord(ScaleChord chord) {
     if (_chord == chord.degree) {
@@ -331,21 +463,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
       _sounding = const {};
       _soundingMidi = null;
     });
-  }
-
-  /// Tiefster Grundton, der sich spielen lässt (und eine Oktave darüber).
-  static int? _lowestRoot(Scale scale, Guitar guitar, BoardPattern? pos) {
-    int? best;
-    for (var s = 1; s <= 6; s++) {
-      for (var f = guitar.capo; f <= guitar.frets; f++) {
-        final p = FretPosition(s, f);
-        if (pos != null && !pos.contains(p)) continue;
-        final midi = guitar.midiAt(p);
-        if (midi % 12 != scale.root.pitchClass) continue;
-        if (best == null || midi < best) best = midi;
-      }
-    }
-    return best;
   }
 
   // ---------- Bedienung ----------
@@ -435,6 +552,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Future<void> _openSettings() async {
     _stop();
     _band.stop();
+    await _stopListening();
+    if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
     _focus.requestFocus();
   }
@@ -442,6 +561,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Future<void> _openPractice() async {
     _stop();
     _band.stop();
+    await _stopListening();
+    if (!mounted) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PracticeHome()));
     _focus.requestFocus();
   }
@@ -508,6 +629,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
     if (ch == null) return KeyEventResult.ignored;
     if (ch == 'ü' || ch == 'p') {
       _openPractice();
+      return KeyEventResult.handled;
+    }
+    if (ch == 'm') {
+      _listening ? _stopListening() : _listen();
+      return KeyEventResult.handled;
+    }
+    if (ch == 't') {
+      _openTuner();
       return KeyEventResult.handled;
     }
     final s = _state.settings;
@@ -816,6 +945,20 @@ class _ExploreScreenState extends State<ExploreScreen> {
         gap,
         play,
         SizedBox(width: compact ? 4 : 8),
+        Builder(
+          builder: (context) => Pressable(
+            tooltip: _listening
+                ? tr('Mikrofon ausschalten', 'Switch the microphone off')
+                : tr('Mikrofon', 'Microphone'),
+            hitHeight: compact ? 42 : 34,
+            onTap: () {
+              final box = context.findRenderObject()! as RenderBox;
+              _micButton(box.localToGlobal(Offset(0, box.size.height + 4)));
+            },
+            builder: (context, active) => MicSign(on: _listening && _ear.isOn, active: active),
+          ),
+        ),
+        SizedBox(width: compact ? 0 : 4),
         IconAction(icon: Icons.settings_outlined, tooltip: tr('Einstellungen', 'Settings'), onTap: _openSettings),
         if (hasWindowButtons) const SizedBox(width: windowButtonsWidth),
       ],
@@ -826,7 +969,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// lesbare Tonart.
   Widget _subline(ProvaSettings s, _View view) {
     final scale = s.scale;
-    final simpler = s.panel == BottomPanel.notes ? scale.simplerRoot : null;
+    final simpler = s.panel == BottomPanel.notes && !_listening ? scale.simplerRoot : null;
     final text = _subtitle(s, view);
     return Padding(
       padding: const EdgeInsets.only(top: 3),
@@ -857,6 +1000,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
   /// Ein, zwei kurze Sätze zu dem, was gerade zu sehen ist.
   String _subtitle(ProvaSettings s, _View view) {
     final scale = s.scale;
+    // Zu den Akkorden der Band bleibt deren Text stehen, ausser es war falsch.
+    if (_listening && _ear.isOn) {
+      final heard = _heard;
+      if (!_band.isOn || (heard != null && _isWrong(heard, scale, view))) return _heardText(s, view);
+    }
     if (s.panel == BottomPanel.band) {
       final next = _band.moment?.nextRoot;
       if (next != null) {
@@ -965,6 +1113,24 @@ class _ExploreScreenState extends State<ExploreScreen> {
         dots.add(BoardDot(p, label, kind));
       }
     }
+    final heard = _listening ? _heard : null;
+    var sounding = _sounding;
+    if (heard != null) {
+      // In einer Lage nur dort, wo man gerade spielt.
+      final at = PlayRun.near(guitar.positionsOfMidi(heard), s.pattern);
+      if (_isWrong(heard, scale, view)) {
+        final pc = mod(heard, 12);
+        final label = s.labels == LabelMode.names
+            ? PracticeText.noteOf(scale, pc, s.naming)
+            : PracticeText.intervalOf(scale, pc);
+        for (final p in at) {
+          dots.removeWhere((d) => d.position == p);
+          dots.add(BoardDot(p, label, DotKind.wrong));
+        }
+      } else {
+        sounding = {...sounding, ...at};
+      }
+    }
     return Fretboard(
       guitar: guitar,
       dots: dots,
@@ -973,7 +1139,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       lowStringOnTop: s.lowStringOnTop,
       windowFrom: pattern?.from,
       windowTo: pattern?.to,
-      sounding: _sounding,
+      sounding: sounding,
       onTap: (p) => _sound(guitar.midiAt(p)),
       onMenu: _menu,
     );
@@ -1053,8 +1219,9 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ),
       ];
     }
-    final start = _lowestRoot(scale, s.guitar, s.pattern) ?? (48 + scale.root.pitchClass);
-    final sounding = _soundingMidi == null ? null : scale.indexOf(_soundingMidi! % 12);
+    final start = Patterns.lowestRoot(scale, s.guitar, s.pattern) ?? (48 + scale.root.pitchClass);
+    final tone = _soundingMidi ?? (_listening ? _heard : null);
+    final sounding = tone == null ? null : scale.indexOf(tone % 12);
     final cmp = view.comparison;
     return [
       for (var i = 0; i < scale.notes.length; i++)

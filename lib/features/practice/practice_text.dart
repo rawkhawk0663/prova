@@ -12,6 +12,7 @@ class PracticeText {
     Exercise.gaps => tr('Lücken füllen', 'Fill the gaps'),
     Exercise.find => tr('Töne finden', 'Find the notes'),
     Exercise.name => tr('Tonleiter erkennen', 'Name the scale'),
+    Exercise.play => tr('Tonleiter spielen', 'Play the scale'),
   };
 
   static String what(Exercise e) => switch (e) {
@@ -26,6 +27,10 @@ class PracticeText {
     Exercise.name => tr(
       'Prova spielt oder zeigt eine Tonleiter, du wählst den Namen.',
       'Prova plays or shows a scale, you pick its name.',
+    ),
+    Exercise.play => tr(
+      'Du spielst auf deiner Gitarre, Prova hört über das Mikrofon mit.',
+      'You play your guitar, Prova listens through the microphone.',
     ),
   };
 

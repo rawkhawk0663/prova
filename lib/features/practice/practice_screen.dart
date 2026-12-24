@@ -369,7 +369,13 @@ class _PracticeScreenState extends State<PracticeScreen> {
                     title: _title(),
                     subtitle: _subtitle(),
                     close: true,
-                    trailing: [if (!_finished) _Count(index: _index, total: _round.length, done: _done)],
+                    trailing: [
+                      if (!_finished)
+                        RoundCount(
+                          text: tr('${_index + 1} von ${_round.length}', '${_index + 1} of ${_round.length}'),
+                          value: (_index + (_done ? 1 : 0)) / _round.length,
+                        ),
+                    ],
                   ),
                   Expanded(
                     child: LayoutBuilder(
@@ -651,11 +657,12 @@ class _PracticeScreenState extends State<PracticeScreen> {
 }
 
 /// „3 von 10“ mit einem feinen Balken.
-class _Count extends StatelessWidget {
-  const _Count({required this.index, required this.total, required this.done});
-  final int index;
-  final int total;
-  final bool done;
+class RoundCount extends StatelessWidget {
+  const RoundCount({super.key, required this.text, required this.value});
+  final String text;
+
+  /// Füllung des Balkens, 0 bis 1.
+  final double value;
 
   @override
   Widget build(BuildContext context) {
@@ -668,11 +675,12 @@ class _Count extends StatelessWidget {
         children: [
           SizedBox(height: compact ? 0 : 4),
           Text(
-            tr('${index + 1} von $total', '${index + 1} of $total'),
+            text,
+            maxLines: 1,
             style: body(compact ? 12.5 : 14, color: ProvaColors.muted, weight: FontWeight.w500),
           ),
           SizedBox(height: compact ? 5 : 7),
-          Meter(value: (index + (done ? 1 : 0)) / total),
+          Meter(value: value),
         ],
       ),
     );

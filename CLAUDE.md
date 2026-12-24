@@ -1,6 +1,6 @@
 # Prova – Hinweise für die Entwicklung
 
-Prova zeigt Tonleitern in jeder Tonart auf dem Gitarrengriffbrett und erklärt, wie sie gebaut sind. Dazu gibt es Übungen und eine Begleitband. Der Besitzer ist Gitarrenlehrer und programmiert nicht selbst. Erkläre Änderungen deshalb in einfacher Sprache und ohne Fachjargon.
+Prova zeigt Tonleitern in jeder Tonart auf dem Gitarrengriffbrett und erklärt, wie sie gebaut sind. Dazu gibt es Übungen, eine Begleitband und ein Mikrofon, das beim Spielen zuhört. Der Besitzer ist Gitarrenlehrer und programmiert nicht selbst. Erkläre Änderungen deshalb in einfacher Sprache und ohne Fachjargon.
 
 Prova übernimmt nur die Grundidee von Frettle (Tonleitern auf dem Griffbrett). Frettle steht unter der AGPL: **keinen Code und keine Daten daraus übernehmen.**
 
@@ -9,13 +9,13 @@ Der Bauplan liegt als Artifact „Prova Bauplan“ beim Besitzer. Kurzfassung:
 2. **Lagen und Verstehen** (fertig): Lagen auf drei Arten (vier Bünde, Töne pro Saite, CAGED), Vergleich mit einer anderen Tonleiter, Akkorde der Tonleiter, „passt zu“. Siehe „Muster, Vergleich, Akkorde“.
 3. **Üben** (fertig): Lücken füllen, Töne finden, Tonleiter erkennen, durch alle Tonarten. Fortschritt nur auf dem Gerät. Siehe „Üben“.
 4. **Band** (fertig): Schlagzeug, Bass, Klavier passend zur Tonleiter, **alle fünf Stile** Rock, Funk, Swing, Bossa nova, Ballade (Entscheid des Besitzers). Klang in der App gerechnet, keine Aufnahmen. Erfundene Begleitungen, keine echten Lieder. Siehe „Band“.
-5. **Zuhören** (offen): Tonerkennung über das Mikrofon, Stimmgerät.
+5. **Zuhören** (fertig): Tonerkennung über das Mikrofon, Übung mit der echten Gitarre, Stimmgerät. Siehe „Zuhören“.
 Bass und Ukulele kommen später, erst nach der Gitarre.
 
 ## Regeln (nie brechen)
 - **Keine Daten verlassen das Gerät.** Kein Konto, kein Server, keine Analyse, keine Werbung, keine Käufe.
 - **Internet nur für „Nach Updates suchen“** (Zahnrad → Über Prova), nur auf Knopfdruck.
-- Mikrofon erst in Paket 5, nur sichtbar und nur auf Wunsch, nie aufnehmen oder speichern.
+- **Mikrofon** nur auf Wunsch und immer sichtbar (`MicSign`), nie aufnehmen, speichern oder verschicken. Es geht aus, sobald man die Ansicht verlässt oder Prova nicht mehr zu sehen ist.
 - Keine persönlichen Daten und keine urheberrechtlich geschützten Inhalte im (öffentlichen) Projekt. Keystore und Schlüssel nie ins Projekt.
 - Keine Hinweise auf andere Apps in Kommentaren, Texten und Doku.
 
@@ -60,8 +60,15 @@ Bass und Ukulele kommen später, erst nach der Gitarre.
 - `instruments.dart`: Klänge gerechnet, keine Aufnahmen. `renderer.dart`: `BandWorker` mischt in einem eigenen Isolate drei Spuren (Schlagzeug, Bass, Klavier) als WAV.
 - `band_player.dart`: rechnet ein Stück (meist 4 Takte) voraus und plant es auf die Uhr der Tonausgabe (`band_output.dart`, SoLoud `playScheduled`), nie über Timer. Änderungen über `sync(BandSpec)`, Wechsel auf dem nächsten Taktanfang. `moment` = was gerade zu hören ist. `onKey` = die Band ist in die nächste Tonart gewandert.
 - `features/band/`: Fenster „Band einstellen“, Tempo, Schlagpunkte, Texte. Die Ansicht selbst steckt in `explore_screen.dart`.
-- Die Band hört auf, wenn man übt, die Einstellungen öffnet, den Ton ausschaltet oder die App in den Hintergrund geht. Auf Android bleibt der Bildschirm an, solange sie spielt (`app/screen_awake.dart`, Kanal `prova/bildschirm` in `MainActivity.kt`).
+- Die Band hört auf, wenn man übt, die Einstellungen öffnet, den Ton ausschaltet oder die App in den Hintergrund geht. Auf Android bleibt der Bildschirm an, solange sie spielt oder das Mikrofon an ist (`app/screen_awake.dart`, Kanal `prova/bildschirm` in `MainActivity.kt`).
 - Tests ohne Lautsprecher mit `test/band_fakes.dart`. Mit echter Tonausgabe: `flutter test tool/band_live_test.dart`. Hörproben schreiben: `flutter test tool/band_demo_test.dart --dart-define=OUT=/pfad`.
+
+## Zuhören (Paket 5)
+- `core/audio/pitch_detector.dart`: Tonhöhe aus einem Stück Ton (YIN), 55 Hz bis über den 24. Bund, einstimmig. `note_tracker.dart` macht daraus gespielte Töne (stabil, Wiederanschlag zählt, Obertöne beim Ausklingen nicht). `tuner.dart`: welche Saite, wie weit daneben, ±4 Cent = stimmt.
+- `core/audio/ear.dart`: `Ear.instance`, das einzige Mikrofon der App. `start(owner)`/`stop(owner)`: Nur wer es eingeschaltet hat, kann es ausschalten. Aufrufe laufen nacheinander. Solange Prova selbst etwas anschlägt (`Sounds.isRinging`), zählt nichts. `MicInput` ist die Naht für Tests (`test/listen_fakes.dart`). Paket `flutter_recorder` nur als Tonstrom, ohne Datei.
+- `core/practice/play_run.dart`: Übung „Tonleiter spielen“ (`Exercise.play`, `features/practice/play_screen.dart`). Es wird immer die ganze Tonleiter verlangt: Fehlt ein Ton in den vier Bünden, liegt er einen Bund daneben (`PlayRun.near`). Eine andere Oktave ist kein Fehler. Fortschritt `play|…`, zählt nicht zum Balken der Lage. Einstellung `practiceByHeart`.
+- `features/listen/`: Mikrofon-Zeichen und Hilfe (`mic_widgets.dart`), Stimmgerät (`tuner_screen.dart`). Mitspielen steckt in `explore_screen.dart`.
+- Tests mit gerechneten Saiten (`test/guitar_sound.dart`). Messen: `flutter test tool/pitch_check_test.dart`. Mit echtem Mikrofon: `flutter test tool/mic_live_test.dart`. Unter Linux braucht der Test-Build `libasound2-dev`.
 
 ## Aufbau
 - `lib/main.dart`: Start, Fenster, Lizenzen der Schriften.
@@ -79,7 +86,7 @@ flutter analyze
 flutter test
 flutter test tool/screens_test.dart --dart-define=SHOTS=/pfad/zum/ordner   # Bildschirmfotos mit echten Schriften
 ```
-Nach sichtbaren Änderungen Bildschirmfotos ansehen (Desktop dunkel/hell, Handy quer 780×360, Einstellungen, Vergleich, Akkorde, Muster, Lage-Auswahl, Übungen, Band). Tests laufen mit den echten Schriften (`test/flutter_test_config.dart`).
+Nach sichtbaren Änderungen Bildschirmfotos ansehen (Desktop dunkel/hell, Handy quer 780×360, Einstellungen, Vergleich, Akkorde, Muster, Lage-Auswahl, Übungen, Band, Zuhören, Stimmgerät). Tests laufen mit den echten Schriften (`test/flutter_test_config.dart`).
 Symbol neu erzeugen: `python3 tool/make_icon.py`.
 
 ## Bauen und Veröffentlichen

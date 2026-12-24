@@ -186,6 +186,9 @@ class Guitar {
       if (midi - tuning.strings[s - 1].midi case final f when f >= capo && f <= frets) FretPosition(s, f),
   ];
 
+  /// Höchster spielbarer Ton.
+  int get highestMidi => tuning.strings.map((s) => s.midi).reduce((a, b) => a > b ? a : b) + frets;
+
   /// Tiefster spielbarer Ton.
   int get lowestMidi => tuning.strings.map((s) => s.midi).reduce((a, b) => a < b ? a : b) + capo;
 }

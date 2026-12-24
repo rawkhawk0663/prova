@@ -17,6 +17,12 @@ class Sounds {
 
   static const _rate = 44100;
 
+  DateTime _ringsUntil = DateTime(0);
+
+  /// Klingt gerade noch etwas, das Prova selbst gespielt hat? Dann hört das
+  /// Mikrofon nicht hin.
+  bool get isRinging => DateTime.now().isBefore(_ringsUntil);
+
   /// Ton bereit (für eigene Klänge, z. B. später die Band).
   Future<bool> ready() => _ready();
 
@@ -33,7 +39,7 @@ class Sounds {
     }
   }
 
-  Future<void> _play(String key, Float32List Function() build, {double volume = 1}) async {
+  Future<void> _play(String key, Float32List Function() build, {double volume = 1, int ms = 1500}) async {
     if (!enabled || !await _ready()) return;
     try {
       var src = _cache[key];
@@ -42,6 +48,8 @@ class Sounds {
         _cache[key] = src;
       }
       SoLoud.instance.play(src, volume: volume);
+      final end = DateTime.now().add(Duration(milliseconds: ms));
+      if (end.isAfter(_ringsUntil)) _ringsUntil = end;
     } catch (e, st) {
       ErrorLog.record(e, st, where: 'Ton abspielen');
     }
@@ -51,7 +59,8 @@ class Sounds {
   Future<void> pluck(int midi) => _play('pluck-$midi', () => pluckSamples(midi), volume: 0.9);
 
   /// Akkord anschlagen: die Saiten kurz nacheinander von tief nach hoch.
-  Future<void> strum(List<int> midis) => _play('strum-${midis.join('-')}', () => strumSamples(midis), volume: 0.9);
+  Future<void> strum(List<int> midis) =>
+      _play('strum-${midis.join('-')}', () => strumSamples(midis), volume: 0.9, ms: 2100);
 
   // ---------- Klangerzeugung ----------
 
