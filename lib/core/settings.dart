@@ -43,6 +43,10 @@ class ProvaSettings {
     this.themeMode = ThemeMode.dark,
     this.language,
     this.sound = true,
+    this.practiceAllKeys = false,
+    this.practiceAskNames = false,
+    this.practiceHear = true,
+    this.practiceAllScales = false,
   }) : customOffsets = customOffsets ?? List.filled(6, 0);
 
   /// Grundton mit Schreibweise (G, As, Fis …).
@@ -87,6 +91,18 @@ class ProvaSettings {
   AppLanguage? language;
   bool sound;
 
+  /// Üben: jede Frage in einer neuen Tonart (Quintenzirkel).
+  bool practiceAllKeys;
+
+  /// Üben: nach Notennamen fragen statt nach Intervallen.
+  bool practiceAskNames;
+
+  /// Üben: Tonleitern hören statt sehen.
+  bool practiceHear;
+
+  /// Üben: aus allen Tonleitern raten statt nur aus den bekannten.
+  bool practiceAllScales;
+
   ScaleType get scaleType => Scales.byId(scaleId);
   Scale get scale => Scale(root, scaleType);
   Tuning get tuning => Tuning.byId(tuningId, customOffsets: customOffsets);
@@ -127,6 +143,10 @@ class ProvaSettings {
     'theme': themeMode.name,
     'language': language?.name,
     'sound': sound,
+    'practiceAllKeys': practiceAllKeys,
+    'practiceAskNames': practiceAskNames,
+    'practiceHear': practiceHear,
+    'practiceAllScales': practiceAllScales,
   };
 
   factory ProvaSettings.fromJson(Map<String, dynamic> j) {
@@ -168,6 +188,10 @@ class ProvaSettings {
       themeMode: byName(ThemeMode.values, j['theme'], ThemeMode.dark),
       language: AppLanguage.fromCode(j['language'] as String?),
       sound: j['sound'] != false,
+      practiceAllKeys: j['practiceAllKeys'] == true,
+      practiceAskNames: j['practiceAskNames'] == true,
+      practiceHear: j['practiceHear'] != false,
+      practiceAllScales: j['practiceAllScales'] == true,
     );
   }
 }

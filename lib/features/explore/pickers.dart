@@ -7,6 +7,7 @@ import '../../core/music/names.dart';
 import '../../core/music/note.dart';
 import '../../core/music/patterns.dart';
 import '../../core/music/scales.dart';
+import '../../widgets/controls.dart';
 import '../../widgets/visuals.dart';
 
 /// Rahmen für die Auswahl-Fenster: Titel, Inhalt zum Scrollen, Schliessen.
@@ -32,11 +33,13 @@ class _PickerDialog extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Expanded(child: Text(title, style: display(compact ? 19 : 23))),
-                  IconButton(
+                  Expanded(
+                    child: Text(title, style: display(compact ? 18 : 22, weight: FontWeight.w600)),
+                  ),
+                  IconAction(
+                    icon: Icons.close_rounded,
                     tooltip: tr('Schliessen', 'Close'),
-                    onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close_rounded),
+                    onTap: () => Navigator.pop(context),
                   ),
                 ],
               ),
@@ -215,7 +218,7 @@ class _KeyButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = radius ?? BorderRadius.circular(14);
-    final bg = dark ? (ProvaColors.isDark ? const Color(0xFF2A2C32) : const Color(0xFF2A2C32)) : ProvaColors.cardHigh;
+    final bg = dark ? const Color(0xFF2A2C32) : ProvaColors.cardHigh;
     final fg = selected
         ? Colors.white
         : dark
@@ -227,7 +230,7 @@ class _KeyButton extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: r,
           color: selected ? null : bg,
-          gradient: selected ? gradientOf(ProvaColors.brand) : null,
+          gradient: selected ? gradientOf(ProvaColors.rootDot) : null,
           border: dark || selected ? null : Border.all(color: ProvaColors.line),
         ),
         child: InkWell(
@@ -305,17 +308,13 @@ class _ScaleOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? Colors.white : ProvaColors.ink;
-    final r = BorderRadius.circular(16);
+    final fg = selected ? ProvaColors.background : ProvaColors.ink;
+    final sub = selected ? ProvaColors.background.withValues(alpha: 0.7) : ProvaColors.muted;
+    final r = BorderRadius.circular(12);
     return Material(
       color: Colors.transparent,
       child: Ink(
-        decoration: BoxDecoration(
-          borderRadius: r,
-          color: selected ? null : ProvaColors.cardHigh,
-          gradient: selected ? gradientOf(ProvaColors.brand) : null,
-          border: selected ? null : Border.all(color: ProvaColors.line),
-        ),
+        decoration: BoxDecoration(borderRadius: r, color: selected ? ProvaColors.ink : ProvaColors.cardHigh),
         child: InkWell(
           borderRadius: r,
           onTap: () => Navigator.pop(context, type.id),
@@ -328,14 +327,14 @@ class _ScaleOption extends StatelessWidget {
                   type.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: display(15.5, color: fg),
+                  style: display(15, color: fg, weight: FontWeight.w600),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   type.formulaLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: body(13.5, color: selected ? Colors.white.withValues(alpha: 0.85) : ProvaColors.muted),
+                  style: body(13.5, color: sub),
                 ),
               ],
             ),
@@ -430,14 +429,12 @@ class _PatternPickerState extends State<_PatternPicker> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SegmentedButton<PatternKind>(
-            showSelectedIcon: false,
-            segments: [
-              for (final k in PatternKind.values)
-                ButtonSegment(value: k, label: Text(k.label(n)), enabled: k != PatternKind.caged || cagedOk),
-            ],
-            selected: {_kind},
-            onSelectionChanged: (v) => setState(() => _kind = v.first),
+          Segments<PatternKind>(
+            values: PatternKind.values,
+            labelOf: (k) => k.label(n),
+            enabledOf: (k) => k != PatternKind.caged || cagedOk,
+            selected: _kind,
+            onChanged: (k) => setState(() => _kind = k),
           ),
           if (!cagedOk) ...[
             const SizedBox(height: 6),
@@ -513,8 +510,9 @@ class _PositionOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? Colors.white : ProvaColors.ink;
-    final r = BorderRadius.circular(16);
+    final fg = selected ? ProvaColors.background : ProvaColors.ink;
+    final sub = selected ? ProvaColors.background.withValues(alpha: 0.7) : ProvaColors.muted;
+    final r = BorderRadius.circular(12);
     return Opacity(
       opacity: onTap == null ? 0.45 : 1,
       child: SizedBox(
@@ -522,12 +520,7 @@ class _PositionOption extends StatelessWidget {
         child: Material(
           color: Colors.transparent,
           child: Ink(
-            decoration: BoxDecoration(
-              borderRadius: r,
-              color: selected ? null : ProvaColors.cardHigh,
-              gradient: selected ? gradientOf(ProvaColors.brand) : null,
-              border: selected ? null : Border.all(color: ProvaColors.line),
-            ),
+            decoration: BoxDecoration(borderRadius: r, color: selected ? ProvaColors.ink : ProvaColors.cardHigh),
             child: InkWell(
               borderRadius: r,
               onTap: onTap,
@@ -536,13 +529,13 @@ class _PositionOption extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, maxLines: 1, style: display(15.5, color: fg)),
-                    const SizedBox(height: 2),
                     Text(
-                      detail,
+                      title,
                       maxLines: 1,
-                      style: body(13, color: selected ? Colors.white.withValues(alpha: 0.85) : ProvaColors.muted),
+                      style: display(15, color: fg, weight: FontWeight.w600),
                     ),
+                    const SizedBox(height: 2),
+                    Text(detail, maxLines: 1, style: body(13, color: sub)),
                   ],
                 ),
               ),

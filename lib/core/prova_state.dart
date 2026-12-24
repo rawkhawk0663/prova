@@ -9,22 +9,31 @@ import 'music/hand_position.dart';
 import 'music/names.dart';
 import 'music/note.dart';
 import 'music/patterns.dart';
+import 'practice/progress.dart';
 import 'settings.dart';
 import 'store/json_files.dart';
 
-/// Zustand der App: die Einstellungen. Jede Änderung wird kurz danach
+/// Zustand der App: die Einstellungen und der Fortschritt beim Üben. Jede Änderung wird kurz danach
 /// gespeichert (alles nur auf diesem Gerät).
 class ProvaState extends ChangeNotifier {
-  ProvaState(String dir) : _file = JsonFile(p.join(dir, 'einstellungen.json'));
+  ProvaState(String dir)
+    : _file = JsonFile(p.join(dir, 'einstellungen.json')),
+      _progressFile = JsonFile(p.join(dir, 'fortschritt.json'));
 
   /// Für Tests: ohne Datei.
-  ProvaState.memory([ProvaSettings? settings]) : _file = null {
+  ProvaState.memory([ProvaSettings? settings, PracticeProgress? progress]) : _file = null, _progressFile = null {
     if (settings != null) this.settings = settings;
+    if (progress != null) this.progress = progress;
   }
 
   final JsonFile? _file;
+  final JsonFile? _progressFile;
   ProvaSettings settings = ProvaSettings();
+
+  /// Was beim Üben schon sitzt.
+  PracticeProgress progress = PracticeProgress();
   Timer? _saveTimer;
+  Timer? _progressTimer;
 
   Future<void> load() async {
     final f = _file;
@@ -32,6 +41,33 @@ class ProvaState extends ChangeNotifier {
     final j = await f.read();
     if (j.isNotEmpty) settings = ProvaSettings.fromJson(j);
     L10n.set(settings.language ?? AppLanguage.system);
+    progress = PracticeProgress.fromJson(await _progressFile?.read() ?? const {});
+  }
+
+  /// Eine Antwort beim Üben merken.
+  void recordPractice(String key, {required bool correct}) {
+    progress.record(key, correct: correct);
+    _progressChanged();
+  }
+
+  void clearProgress() {
+    progress = PracticeProgress();
+    _progressChanged();
+  }
+
+  void _progressChanged() {
+    notifyListeners();
+    if (_progressFile == null) return;
+    _progressTimer?.cancel();
+    _progressTimer = Timer(const Duration(milliseconds: 400), _saveProgress);
+  }
+
+  Future<void> _saveProgress() async {
+    try {
+      await _progressFile?.write(progress.toJson());
+    } catch (e, st) {
+      ErrorLog.record(e, st, where: 'Fortschritt speichern');
+    }
   }
 
   /// Etwas ändern, neu zeichnen und bald speichern.
@@ -123,6 +159,7 @@ class ProvaState extends ChangeNotifier {
   @override
   void dispose() {
     _saveTimer?.cancel();
+    _progressTimer?.cancel();
     super.dispose();
   }
 }

@@ -1,13 +1,13 @@
 # Prova – Hinweise für die Entwicklung
 
-Prova zeigt Tonleitern in jeder Tonart auf dem Gitarrengriffbrett und erklärt, wie sie gebaut sind. Später kommen Übungen und eine Begleitband dazu. Der Besitzer ist Gitarrenlehrer und programmiert nicht selbst. Erkläre Änderungen deshalb in einfacher Sprache und ohne Fachjargon.
+Prova zeigt Tonleitern in jeder Tonart auf dem Gitarrengriffbrett und erklärt, wie sie gebaut sind. Dazu gibt es Übungen, später kommt eine Begleitband. Der Besitzer ist Gitarrenlehrer und programmiert nicht selbst. Erkläre Änderungen deshalb in einfacher Sprache und ohne Fachjargon.
 
 Prova übernimmt nur die Grundidee von Frettle (Tonleitern auf dem Griffbrett). Frettle steht unter der AGPL: **keinen Code und keine Daten daraus übernehmen.**
 
 Der Bauplan liegt als Artifact „Prova Bauplan“ beim Besitzer. Kurzfassung:
 1. **Griffbrett und Tonleitern** (fertig): 33 Tonleitern in allen Tonarten, richtig geschrieben, Beschriftung Noten/Intervalle/Stufen, Lagen mit 4 Bünden, Anhören, Stimmungen, Kapodaster, Linkshänder.
 2. **Lagen und Verstehen** (fertig): Lagen auf drei Arten (vier Bünde, Töne pro Saite, CAGED), Vergleich mit einer anderen Tonleiter, Akkorde der Tonleiter, „passt zu“. Siehe „Muster, Vergleich, Akkorde“.
-3. **Üben** (offen): Lücken füllen, Intervalle finden, Tonleiter erkennen, durch alle Tonarten. Fortschritt nur auf dem Gerät.
+3. **Üben** (fertig): Lücken füllen, Töne finden, Tonleiter erkennen, durch alle Tonarten. Fortschritt nur auf dem Gerät. Siehe „Üben“.
 4. **Band** (offen): Schlagzeug, Bass, Klavier passend zur Tonleiter, **alle fünf Stile** Rock, Funk, Swing, Bossa nova, Ballade (Entscheid des Besitzers). Klang in der App gerechnet, keine Aufnahmen. Erfundene Begleitungen, keine echten Lieder.
 5. **Zuhören** (offen): Tonerkennung über das Mikrofon, Stimmgerät.
 Bass und Ukulele kommen später, erst nach der Gitarre.
@@ -23,10 +23,12 @@ Bass und Ukulele kommen später, erst nach der Gitarre.
 - Oberfläche Deutsch (Grundsprache, Schweizer Schreibweise: „ss“ statt „ß“) und Englisch (britisch). **Jeder sichtbare Text** als `tr('Deutsch', 'English')` (`lib/app/l10n.dart`). Kein `const` um Widgets mit `tr(...)`.
 - Code-Kommentare deutsch, Bezeichner englisch. Dateinamen auf der Festplatte und JSON-Schlüssel nie übersetzen.
 - Texte: Satz-Schreibweise, keine Grossbuchstaben-Labels, keine kleinen Überschriften über Überschriften. Einfache Sprache, Knöpfe mit aktiven Verben.
-- Farben über `ProvaColors` (`lib/app/theme.dart`, dunkel und hell), Verläufe `brand` (Pink→Violett, immer der Grundton), `mint`, `sun`, `sky`. Schriften Sora (Titel) und Plex (Text).
-- Vorzeichen ♭ ♯ ♮ 𝄫 𝄪: Sora und Plex haben sie nicht. Jeder Text, der sie zeigen kann, braucht `fontFamilyFallback: kSignsFallback` (Schrift `ProvaSigns`, Teilmenge aus Bravura Text, OFL, wegen des geschützten Namens umbenannt; 𝄪 und 𝄫 vergrössert).
+- **Farbe nur für Musik** (Zeichnung vom Besitzer genehmigt): `brand`/`rootDot` = Grundton (und Logo), `sun` = Unterschied beim Vergleich, `mint` = gewählter Akkord, `teal` = klingt gerade, `wrong` = falsche Antwort. Alle Knöpfe, Umschalter und Auswahlen sind grau oder weiss, höchstens ein gefüllter Knopf (`solid`) pro Ansicht. Keine Karten um Griffbrett, Töne oder Abschnitte, viel Leerraum, eher klein als gross.
+- Farben über `ProvaColors` (`lib/app/theme.dart`, dunkel und hell). Schriften Sora (Titel, 600) und Plex (Text).
+- Bedienelemente aus `lib/widgets/controls.dart` (`Pressable` als Grundlage, `PickerText`, `ProvaButton`, `IconAction`, `Segments`, `TextTabs`, `LinkText`, `PageHeader`), keine Material-Knöpfe daneben. Auf dem Handy sind sie klein gezeichnet, die Trefferfläche ist 42 hoch.
+- Vorzeichen ♭ ♯ ♮ 𝄫 𝄪: Sora und Plex haben sie nicht. Jeder Text, der sie zeigen kann, braucht `fontFamilyFallback: kSignsFallback` (Schrift `ProvaSigns`, Teilmenge aus Bravura Text, OFL, wegen des geschützten Namens umbenannt; 𝄪 und 𝄫 vergrössert, alle Zeichen mit etwas Abstand links und rechts).
 - Handy (kürzere Seite unter 600): immer quer, Vollbild. `context.compact` (Höhe unter 520) für knappe Darstellung.
-- Windows ohne Titelleiste, eigene Fensterknöpfe (`window_buttons.dart`). Kopfzeilen mit `WindowDragArea(doubleTapMaximizes: false)`, sonst warten Taps auf ein Doppeltippen.
+- Windows ohne Titelleiste, eigene graue Fensterknöpfe auf Höhe der Kopfzeile (`window_buttons.dart`). Kopfzeilen mit `WindowDragArea(doubleTapMaximizes: false)`, sonst warten Taps auf ein Doppeltippen.
 - Kontextmenü mit Rechtsklick und langem Drücken (`widgets/context_menu.dart`).
 - **Beschreibung** `README.md` (Deutsch) und `README.en.md` (Englisch), Bilder in `bilder/`. Bei jeder sichtbaren Änderung ungefragt nachführen („Kommt bald“ abhaken, neue Bilder).
 
@@ -42,17 +44,23 @@ Bass und Ukulele kommen später, erst nach der Gitarre.
 - **Muster** (`core/music/patterns.dart`, `PatternKind`, `BoardPattern`): `frets` (vier Bünde, `id` = Bund des Zeigefingers, aus `HandPosition`), `perString` (Töne pro Saite: 3 bei 7–9 Tönen, 2 bei Pentatonik/6 Tönen, 4 bei chromatisch; `id` = Stufe, mit der das Muster auf der tiefsten Saite beginnt; feste Stellen `cells`; Muster, die nicht aufs Griffbrett passen, fehlen und erscheinen in der Auswahl blass mit „braucht N Bünde“), `caged` (`id` 0–4 = C A G E D; Bünde-Bereiche für den Grundton C verschoben, bei Moll einen Bund höher; nach Lage geordnet; nur wenn alle Saiten gleich weit von der Standardstimmung weg sind, `tuningShift`). Der Kapodaster ist der Sattel.
 - Einstellungen: `positionKind`, `positionStart` (vier Bünde), `patternId` (die anderen), `pattern` liefert das gültige Muster (`Patterns.pick`, nächstliegendes, wenn es das gewählte nicht mehr gibt). Pfeiltasten: `stepPosition` geht durch die Muster der Art, vor dem ersten kommt das ganze Griffbrett.
 - **Abspielen**: ganzes Griffbrett = eine Oktave ab dem tiefsten Grundton; in einer Lage alle Töne der Lage von tief nach hoch und zurück.
-- **Ansicht unter dem Griffbrett** (`BottomPanel`: Töne, Vergleichen, Akkorde): am Computer Segmente über den Kärtchen, auf dem Handy die Pille links (`_PanelPill`) mit Menü.
+- **Ansicht unter dem Griffbrett** (`BottomPanel`: Töne, Vergleichen, Akkorde): am Computer Reiter rechts neben der Lage, auf dem Handy der Knopf unten links mit Menü. Was zur Ansicht gehört (womit verglichen wird, Drei-/Vierklänge), steht rechts neben der Tonreihe.
 - **Vergleich** (`core/music/compare.dart`, `ScaleComparison`): gleicher Grundton, nach Klang. `changed` (gelb, `DotKind.changed`), `missing` (gestrichelt, `DotKind.missing`), Paare auf derselben Stufe („♭4 statt 4“). Vorschlag: die nächste bekannte Tonleiter (`familiar`), gewählte in `compareId`.
 - **Akkorde** (`core/music/chords.dart`): Stufenakkorde nur bei 7 Tönen mit jeder Stufe einmal (`ScaleChords.available`), Terzen über die Tonleiter geschichtet; Namen aus den Halbtönen (`_names`), sonst Abstände in Klammern. Römische Zahl gross bei grosser Terz. Gewählter Akkord: Grundton mint (`chordRoot`), Töne mit Mint-Ring (`chord`), Rest blass; Anschlag `Sounds.strum` in enger Lage. „passt zu“ (`fitSuffix`) pro Tonleiter von Hand gepflegt.
 
+## Üben (Paket 3)
+- `core/practice/round.dart`: `PracticeRound` stellt Fragen (`GapQuestion`, `FindQuestion`, `NameQuestion`) aus den Einstellungen, gewichtet nach Unsicherheit; mit festem `Random` in Tests wiederholbar. Ganzes Griffbrett = jede Frage in einer anderen Lage mit vier Bünden. „Durch alle Tonarten“ = 12 Fragen im Quintenzirkel, Schreibweise mit den wenigsten Vorzeichen (`spell`).
+- `core/practice/progress.dart`: `PracticeProgress`, Fächer 0–5 pro Übung, Tonleiter, Lage und Ton (`gaps|altered|frets:5|b4`) bzw. `name|dorian|hear`; ab 3 „sitzt“. Datei `fortschritt.json` (Format `prova-fortschritt` v1). Schlüssel nie ändern.
+- `features/practice/`: `practice_home.dart` (Auswahl, Übungen, Fortschritt pro Lage), `practice_screen.dart` (eine Runde; richtig = geht von selbst weiter, aufgelöst oder falsch = auf Knopfdruck). Im Punkt steht immer das, wonach nicht gefragt wurde (gefragt ♭5, im Punkt Des).
+- Einstellungen `practiceAllKeys`, `practiceAskNames`, `practiceHear`, `practiceAllScales`.
+
 ## Aufbau
 - `lib/main.dart`: Start, Fenster, Lizenzen der Schriften.
-- `lib/core/settings.dart`: `ProvaSettings` (Format `prova-einstellungen` v1) in `einstellungen.json` im Datenordner. `prova_state.dart`: `ProvaState` + `ProvaScope`; `ProvaState.memory()` für Tests (ohne Datei und ohne Speichertimer).
+- `lib/core/settings.dart`: `ProvaSettings` (Format `prova-einstellungen` v1) in `einstellungen.json` im Datenordner. `prova_state.dart`: `ProvaState` (Einstellungen und Fortschritt) + `ProvaScope`; `ProvaState.memory()` für Tests (ohne Datei und ohne Speichertimer).
 - `lib/core/audio/sounds.dart`: gezupfte Saite (Karplus-Strong), `pluck` und `strum`, mit flutter_soloud.
-- `lib/features/explore/`: Hauptbildschirm (`explore_screen.dart`: Kopfzeile mit Grundton/Tonleiter/Lage, Griffbrett, Tonleiste, Abspielen, Tastenkürzel), Auswahlen (`pickers.dart`), Texte zur Tonleiter (`scale_text.dart`).
+- `lib/features/explore/`: Hauptbildschirm (`explore_screen.dart`: Titel mit Grundton und Tonleiter, darunter ein kurzer Satz, Griffbrett, Lage, Tonreihe, Abspielen, Tastenkürzel; `_desktop` und `_phone`), Teile davon (`explore_widgets.dart`), Auswahlen (`pickers.dart`), Texte zur Tonleiter (`scale_text.dart`).
 - `lib/features/settings/`: Einstellungen und Updates.
-- `lib/widgets/fretboard.dart`: `Fretboard` mit `BoardGeometry`, gleich breite Bünde, Linkshänder gespiegelt, Kapodaster, Lage-Fenster, Einlagen.
+- `lib/widgets/fretboard.dart`: `Fretboard` mit `BoardGeometry`: echte Bundabstände, Holz flach (`heightRatio`), auf schmalen Bildschirmen so weit angeglichen, dass kein Bund schmaler als `minFretWidth` wird; Linkshänder gespiegelt, Kapodaster, Lage-Fenster, Einlagen.
 - `lib/app/`: Sprache, Farben, Fehlerprotokoll (`fehler.log`), Updater (GitHub-Releases, `rawkhawk0663/prova`), Version.
 
 ## Prüfen
@@ -62,7 +70,7 @@ flutter analyze
 flutter test
 flutter test tool/screens_test.dart --dart-define=SHOTS=/pfad/zum/ordner   # Bildschirmfotos mit echten Schriften
 ```
-Nach sichtbaren Änderungen Bildschirmfotos ansehen (Desktop dunkel/hell, Handy quer 780×360, Einstellungen, Vergleich, Akkorde, Muster, Lage-Auswahl).
+Nach sichtbaren Änderungen Bildschirmfotos ansehen (Desktop dunkel/hell, Handy quer 780×360, Einstellungen, Vergleich, Akkorde, Muster, Lage-Auswahl, Übungen). Tests laufen mit den echten Schriften (`test/flutter_test_config.dart`).
 Symbol neu erzeugen: `python3 tool/make_icon.py`.
 
 ## Bauen und Veröffentlichen

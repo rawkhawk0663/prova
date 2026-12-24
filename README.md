@@ -13,7 +13,7 @@
 
 ---
 
-Prova zeigt Tonleitern auf dem Griffbrett der Gitarre und erklärt, wie sie gebaut sind. Wähle oben den Grundton, die Tonleiter und die Lage, und das Griffbrett zeigt jeden Ton am richtigen Ort und richtig geschrieben: Fis in D-Dur, B in F-Dur, Ces in G-Superlokrisch.
+Prova zeigt Tonleitern auf dem Griffbrett der Gitarre und erklärt, wie sie gebaut sind. Wähle den Grundton, die Tonleiter und die Lage, und das Griffbrett zeigt jeden Ton am richtigen Ort und richtig geschrieben: Fis in D-Dur, B in F-Dur, Ces in G-Superlokrisch.
 
 Prova läuft auf **Windows** und **Android**, auf **Deutsch und Englisch**. Es braucht **kein Konto**, sammelt **keine Daten**, hat **keine Werbung** und funktioniert **ohne Internet**.
 
@@ -38,11 +38,12 @@ Ohne Installation: Lade `Prova-Windows.zip` herunter, entpacke die Datei und sta
 - **33 Tonleitern in allen 12 Tonarten:** Dur und seine Modi, Melodisch Moll und seine Modi (mit Superlokrisch), Harmonisch Moll und seine Modi, Pentatoniken, Blues, Ganzton, vermindert, Bebop und weitere.
 - **Richtig geschrieben:** In siebentönigen Tonleitern kommt jeder Stammton genau einmal vor, wenn nötig mit Doppel-♭ oder Doppel-♯. Ist eine Tonart schwer zu lesen (zum Beispiel Fes-Dur), zeigt Prova die leichtere daneben (E-Dur).
 - **Herkunft:** Prova sagt, woher ein Modus stammt, zum Beispiel „G-Superlokrisch: 7. Modus von As-Melodisch-Moll“.
-- **Beschriftung umschalten:** Notennamen, Intervalle (1, ♭3, ♯11) oder Stufen. Der Grundton leuchtet immer im Pink-Violett-Verlauf.
-- **Lagen auf drei Arten:** Das ganze Griffbrett, eine Lage mit **vier Bünden**, ein Muster mit **3 Tönen pro Saite** (bei der Pentatonik 2, wie in den bekannten Boxen) oder eine der fünf **CAGED-Formen** um den Grundton. Die übrigen Töne bleiben blass sichtbar. Mit den Pfeiltasten geht es zum nächsten Muster.
+- **Beschriftung umschalten:** Notennamen, Intervalle (1, ♭3, ♯11) oder Stufen. Der Grundton leuchtet immer Pink-Violett. Farbe hat in Prova nur die Musik, alle Knöpfe sind grau oder weiss.
+- **Lagen auf drei Arten:** Das ganze Griffbrett, eine Lage mit **vier Bünden**, ein Muster mit **3 Tönen pro Saite** (bei der Pentatonik 2, wie in den bekannten Boxen) oder eine der fünf **CAGED-Formen** um den Grundton. Die übrigen Töne bleiben blass sichtbar. Die Bünde werden nach oben schmaler, wie auf einer echten Gitarre. Mit den Pfeiltasten geht es zum nächsten Muster.
 - **Anhören:** Ton antippen und hören, die Tonleiter hinauf und hinunter abspielen oder in einer Lage das ganze Muster von unten nach oben.
 - **Vergleichen:** Prova legt die nächstverwandte bekannte Tonleiter daneben (oder eine, die du wählst). Was anders ist, leuchtet gelb, die Töne der anderen Tonleiter sind gestrichelt. Zum Beispiel: „Superlokrisch ist Lokrisch mit ♭4 statt 4“. Auf Wunsch hörst du beide nacheinander.
 - **Akkorde der Tonleiter:** Drei- oder Vierklänge auf jeder Stufe (Gm7♭5, Asm(maj7) …). Antippen zeigt den Akkord auf dem Griffbrett und spielt ihn. Dazu sagt Prova, zu welchem Akkord eine Tonleiter passt, zum Beispiel G-Superlokrisch zu G7alt.
+- **Üben:** Drei kurze Übungen für jede Tonleiter und Lage, auf Wunsch durch alle zwölf Tonarten im Quintenzirkel. Mehr dazu [weiter unten](#üben).
 - **Deine Gitarre:** Standard, Drop D, DADGAD, Open G, Open D, einen halben Ton tiefer oder eine eigene Stimmung. Dazu Kapodaster, 12 bis 24 Bünde, Linkshänder und auf Wunsch die tiefe Saite oben.
 - **Namen:** deutsch (H, B, Fis, Es) oder international (B, B♭, F♯).
 - **Dunkel oder hell**, ganz nach Geschmack.
@@ -53,17 +54,32 @@ Ohne Installation: Lade `Prova-Windows.zip` herunter, entpacke die Datei und sta
 
 <p align="center"><img src="bilder/caged_hell.png" width="800" alt="Helles Design: A-Moll-Pentatonik in der E-Form (CAGED) mit Intervallen beschriftet"></p>
 
-Unter dem Griffbrett schaltest du zwischen **Töne**, **Vergleichen** und **Akkorde** um (auf dem Handy über den Knopf links neben den Tönen).
+## Üben
+
+- **Lücken füllen:** In der Lage fehlen einige Töne. Du tippst an, wo sie liegen.
+- **Töne finden:** „Wo liegt die ♭5?“ Du suchst alle Stellen in der Lage. Prova fragt nach Intervallen oder nach Notennamen und zeigt danach beides.
+- **Tonleiter erkennen:** Prova spielt oder zeigt eine Tonleiter, du wählst aus vier Namen. Bei einem Fehler sagt Prova, was die beiden unterscheidet, zum Beispiel „6 statt ♭6“, und spielt beide vor.
+
+Prova merkt sich, was schon sitzt, und fragt Unsicheres öfter. Der Fortschritt für jede Tonleiter und Lage bleibt nur auf deinem Gerät und lässt sich jederzeit löschen.
+
+<p align="center"><img src="bilder/luecken.png" width="800" alt="Lücken füllen: In der 5. Lage fehlen noch zwei Töne von G-Superlokrisch, ein falsch getippter Ton ist rot umrandet"></p>
+
+<p align="center"><img src="bilder/erkennen.png" width="800" alt="Tonleiter erkennen: Gewählt wurde Harmonisch Moll, richtig war Melodisch Moll. Darunter steht der Unterschied"></p>
+
+<p align="center"><img src="bilder/ueben.png" width="800" alt="Übersicht der Übungen mit dem Fortschritt für jede Lage"></p>
+
+## Bedienung
+
+Unter dem Griffbrett schaltest du zwischen **Töne**, **Vergleichen** und **Akkorde** um (auf dem Handy über den Knopf unten links).
 
 Rechtsklick (oder langes Drücken) auf einen Ton öffnet ein Menü: anhören, als Grundton nehmen oder die Lage dort beginnen.
 
-**Tastenkürzel (Windows):** `c d e f g a h` wählen den Grundton, `b` das B, `#` oder `+` erhöht und `−` erniedrigt ihn. `←` und `→` wechseln Lage oder Muster, die Leertaste spielt die Tonleiter ab, `1 2 3` schalten zwischen Noten, Intervallen und Stufen.
+**Tastenkürzel (Windows):** `c d e f g a h` wählen den Grundton, `b` das B, `#` oder `+` erhöht und `−` erniedrigt ihn. `←` und `→` wechseln Lage oder Muster, die Leertaste spielt die Tonleiter ab, `1 2 3` schalten zwischen Noten, Intervallen und Stufen, `ü` öffnet die Übungen. Beim Üben geht es mit der Eingabetaste weiter, `1` bis `4` wählen eine Antwort, `Esc` beendet die Runde.
 
 <p align="center"><img src="bilder/handy.png" width="720" alt="Prova auf dem Handy im Querformat"></p>
 
 ## Kommt bald
 
-- **Üben:** Lücken füllen, Intervalle finden, Tonleitern erkennen, durch alle Tonarten.
 - **Band:** Schlagzeug, Bass und Klavier begleiten passend zur Tonleiter, in Rock, Funk, Swing, Bossa nova und Ballade.
 - **Zuhören:** Prova hört über das Mikrofon mit und zeigt die gespielten Töne, dazu ein Stimmgerät.
 - Später auch für Bass und Ukulele.

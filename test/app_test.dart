@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prova/app/l10n.dart';
+import 'package:prova/app/window_buttons.dart';
+import 'package:prova/core/music/names.dart';
 import 'package:prova/core/music/note.dart';
 import 'package:prova/core/music/patterns.dart';
 import 'package:prova/core/prova_state.dart';
@@ -30,7 +32,7 @@ void main() {
   testWidgets('Startet mit G-Superlokrisch', (tester) async {
     await start(tester);
     expect(find.text('Superlokrisch'), findsOneWidget);
-    expect(find.text('7. Modus von As-Melodisch-Moll'), findsOneWidget);
+    expect(find.text('7. Modus von As-Melodisch-Moll. Passt zu G7alt.'), findsOneWidget);
     expect(find.text('Ces'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -42,10 +44,13 @@ void main() {
     await tapText(tester, 'Dorisch');
     expect(state.settings.scaleId, 'dorian');
 
-    await tapText(tester, 'Grundton');
+    await tester.tap(find.text('G').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Grundton wählen'), findsOneWidget);
     await tapText(tester, 'Es');
     expect(state.settings.root, const Note(Letter.e, -1));
-    expect(find.text('Es-Dorisch'), findsOneWidget);
+    expect(find.text('Es'), findsWidgets);
+    expect(find.text('2. Modus von Des-Dur. Passt zu Esm7.'), findsOneWidget);
   });
 
   testWidgets('Tastenkürzel', (tester) async {
@@ -64,10 +69,40 @@ void main() {
   testWidgets('Handy quer: alles passt ohne Überlauf', (tester) async {
     await start(tester, size: const Size(780, 360));
     expect(tester.takeException(), isNull);
-    await tester.tap(find.byIcon(Icons.settings_rounded));
+    await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Einstellungen'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Kleine Handys und Fenster: lange Namen, beide Sprachen', (tester) async {
+    for (final (size, buttons) in const [
+      (Size(640, 340), false),
+      (Size(760, 480), true),
+      (Size(780, 540), true),
+      (Size(1100, 640), true),
+    ]) {
+      debugWindowButtons = buttons;
+      addTearDown(() => debugWindowButtons = null);
+      for (final lang in AppLanguage.values) {
+        for (final panel in BottomPanel.values) {
+          await start(
+            tester,
+            size: size,
+            settings: ProvaSettings(
+              root: const Note(Letter.g, 1),
+              scaleId: 'lydian_augmented',
+              panel: panel,
+              language: lang,
+              labels: LabelMode.intervals,
+            ),
+          );
+          L10n.language.value = lang;
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: '$size ${lang.name} ${panel.name}');
+        }
+      }
+    }
   });
 
   testWidgets('Vergleichen und Akkorde', (tester) async {
@@ -75,13 +110,13 @@ void main() {
     await tester.tap(find.text('Vergleichen'));
     await tester.pumpAndSettle();
     expect(state.settings.panel, BottomPanel.compare);
-    expect(find.text('Anders als G-Lokrisch: ♭4 statt 4'), findsOneWidget);
-    expect(find.text('♭4 · statt 4'), findsOneWidget);
+    expect(find.text('Anders als G-Lokrisch: ♭4 statt 4. Sonst gleich.'), findsOneWidget);
+    expect(find.text('♭4 statt 4', findRichText: true), findsOneWidget);
 
     await tester.tap(find.text('Akkorde'));
     await tester.pumpAndSettle();
     await tapText(tester, 'Gm7♭5');
-    expect(find.text('Gm7♭5: G · B · Des · F'), findsOneWidget);
+    expect(find.text('Gm7♭5: G, B, Des, F'), findsOneWidget);
     await tapText(tester, 'Dreiklänge');
     expect(state.settings.chordSize, 3);
     expect(find.text('G°'), findsOneWidget);
@@ -90,7 +125,7 @@ void main() {
 
   testWidgets('Lage wählen: 3 Töne pro Saite und CAGED', (tester) async {
     final state = await start(tester);
-    await tapText(tester, 'Lage');
+    await tapText(tester, 'Ganzes Griffbrett');
     await tester.tap(find.text('3 Töne pro Saite'));
     await tester.pumpAndSettle();
     await tapText(tester, 'Muster 2');
@@ -100,7 +135,7 @@ void main() {
     await tester.pump();
     expect(find.text('Muster 3'), findsOneWidget);
 
-    await tapText(tester, 'Lage');
+    await tapText(tester, 'Muster 3');
     await tester.tap(find.text('CAGED'));
     await tester.pumpAndSettle();
     await tapText(tester, 'E-Form');

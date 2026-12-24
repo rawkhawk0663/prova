@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' hide log;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,14 +19,17 @@ import '../../core/music/scales.dart';
 import '../../core/prova_state.dart';
 import '../../core/settings.dart';
 import '../../widgets/context_menu.dart';
+import '../../widgets/controls.dart';
 import '../../widgets/fretboard.dart';
 import '../../widgets/visuals.dart';
+import '../practice/practice_home.dart';
 import '../settings/settings_screen.dart';
+import 'explore_widgets.dart';
 import 'pickers.dart';
 import 'scale_text.dart';
 
-/// Der Hauptbildschirm: oben Grundton, Tonleiter und Lage, darunter das
-/// ganze Griffbrett und die Töne der Tonleiter.
+/// Der Hauptbildschirm: oben Grundton und Tonleiter als Titel, darunter das
+/// Griffbrett, die Lage und die Töne der Tonleiter.
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
 
@@ -294,6 +298,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
     _focus.requestFocus();
   }
 
+  Future<void> _openPractice() async {
+    _stop();
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PracticeHome()));
+    _focus.requestFocus();
+  }
+
   /// Menü zu einer Stelle (Rechtsklick oder langes Drücken).
   Future<void> _menu(FretPosition p, Offset? at) async {
     final s = _state.settings;
@@ -349,6 +359,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
     }
     final ch = e.character?.toLowerCase();
     if (ch == null) return KeyEventResult.ignored;
+    if (ch == 'ü' || ch == 'p') {
+      _openPractice();
+      return KeyEventResult.handled;
+    }
     final s = _state.settings;
     // Stammton: c d e f g a h; b ist deutsch das B (H mit ♭), international das H.
     const letters = {
@@ -390,7 +404,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     final state = ProvaScope.of(context);
     final s = state.settings;
-    final scale = s.scale;
     final compact = context.compact;
     // Ein gewählter Akkord gilt nur für diese Tonleiter und Grösse.
     final key = '${s.root.key}/${s.scaleId}/${s.chordSize}';
@@ -406,114 +419,286 @@ class _ExploreScreenState extends State<ExploreScreen> {
         onKeyEvent: _onKey,
         child: AppBackground(
           child: SafeArea(
-            child: Padding(
-              padding: context.screenPadding,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  WindowDragArea(doubleTapMaximizes: false, child: _header(s, scale)),
-                  SizedBox(height: compact ? 8 : 18),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, c) {
-                        // Auf grossen Bildschirmen nicht zu hoch: sonst liegen die Saiten weit auseinander.
-                        final stripH = compact ? 58.0 : 96.0;
-                        final barH = compact ? 0.0 : 54.0;
-                        final gap = compact ? 8.0 : 16.0;
-                        // Unten Platz für die Infozeile (zwei Zeilen, falls sie umbricht).
-                        final infoH = compact ? 0.0 : 74.0;
-                        final maxBoard = c.maxWidth * 0.34 + 40;
-                        final boardH = (c.maxHeight - stripH - barH - gap - infoH).clamp(140.0, maxBoard);
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SizedBox(height: boardH, child: _board(s, view)),
-                            SizedBox(height: gap),
-                            if (!compact) SizedBox(height: barH, child: _panelBar(s, view)),
-                            SizedBox(
-                              height: stripH,
-                              child: compact
-                                  ? Row(
-                                      children: [
-                                        _PanelPill(panel: s.panel, onMenu: _panelMenu),
-                                        const SizedBox(width: 6),
-                                        Expanded(child: _strip(s, view)),
-                                      ],
-                                    )
-                                  : _strip(s, view),
-                            ),
-                            if (!compact) ...[
-                              const SizedBox(height: 14),
-                              Flexible(child: ClipRect(child: _info(s, view))),
-                            ],
-                          ],
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            child: Padding(padding: context.screenPadding, child: compact ? _phone(s, view) : _desktop(s, view)),
           ),
         ),
       ),
     );
   }
 
-  Widget _header(ProvaSettings s, Scale scale) {
-    final compact = context.compact;
-    final pattern = s.pattern;
-    return SizedBox(
-      height: compact ? 44 : 52,
-      child: Row(
-        children: [
-          ProvaLogo(size: compact ? 36 : 42),
-          SizedBox(width: compact ? 10 : 16),
-          Expanded(
-            child: Row(
-              children: [
-                _Selector(
-                  label: tr('Grundton', 'Root'),
-                  value: noteName(s.root, s.naming),
-                  strong: true,
-                  onTap: _chooseRoot,
-                ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: _Selector(
-                    label: tr('Tonleiter', 'Scale'),
-                    value: scale.type.shortName,
-                    strong: true,
-                    onTap: _chooseScale,
+  /// Computer und Tablet: Kopfzeile oben, Griffbrett mit Lage und Tönen als
+  /// ein Block in der Mitte, rundherum Luft.
+  Widget _desktop(ProvaSettings s, _View view) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WindowDragArea(doubleTapMaximizes: false, child: _header(s, view)),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, c) {
+              // Flach wie ein echter Hals. Bei wenig Höhe noch etwas flacher.
+              const rest = 24 + 24 + 36 + 24 + 58.0;
+              final wood = min(c.maxWidth * BoardGeometry.heightRatio, max(130.0, c.maxHeight - rest));
+              return Center(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(height: wood + BoardGeometry.numbersHeight, child: _board(s, view)),
+                      const SizedBox(height: 24),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 24,
+                        runSpacing: 12,
+                        children: [
+                          PositionStepper(state: _state, onChoose: _choosePosition),
+                          Transform.translate(
+                            offset: const Offset(8, 0),
+                            child: TextTabs<BottomPanel>(
+                              values: BottomPanel.values,
+                              labelOf: panelName,
+                              selected: s.panel,
+                              onChanged: _state.setPanel,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 24),
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 24,
+                        runSpacing: 16,
+                        children: [
+                          // Der erste Name steht bündig mit dem linken Rand.
+                          Transform.translate(
+                            offset: const Offset(-11.5, 0),
+                            child: Wrap(spacing: 18, runSpacing: 4, children: _strip(s, view)),
+                          ),
+                          if (view.comparison case final cmp?) _compareTools(s, cmp),
+                          if (view.chords.isNotEmpty)
+                            Segments<int>(
+                              values: const [3, 4],
+                              labelOf: (n) => n == 3 ? tr('Dreiklänge', 'Triads') : tr('Vierklänge', 'Sevenths'),
+                              selected: s.chordSize,
+                              onChanged: _state.setChordSize,
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: _Selector(
-                    label: tr('Lage', 'Position'),
-                    value: pattern == null ? tr('ganzes Griffbrett', 'whole neck') : pattern.name,
-                    strong: pattern != null,
-                    onTap: _choosePosition,
-                  ),
-                ),
-              ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Handy quer: das Griffbrett so gross wie möglich, darüber und darunter
+  /// je eine Zeile.
+  Widget _phone(ProvaSettings s, _View view) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WindowDragArea(doubleTapMaximizes: false, child: _header(s, view)),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, c) => Center(
+              child: SizedBox(
+                height: min(c.maxWidth * 0.243 + BoardGeometry.numbersHeight, c.maxHeight),
+                child: _board(s, view),
+              ),
             ),
           ),
-          const SizedBox(width: 8),
-          _LabelSwitch(mode: s.labels, onChanged: _state.setLabels),
-          const SizedBox(width: 8),
-          _PlayButton(playing: _playing, onTap: _togglePlay),
-          const SizedBox(width: 8),
-          RoundIconButton(
-            icon: Icons.settings_rounded,
-            tooltip: tr('Einstellungen', 'Settings'),
-            size: compact ? 42 : 48,
-            onPressed: _openSettings,
+        ),
+        Row(
+          children: [
+            Builder(
+              builder: (context) => ProvaButton(
+                label: panelName(s.panel),
+                tooltip: tr('Ansicht wählen', 'Choose the view'),
+                chevron: true,
+                onTap: () {
+                  final box = context.findRenderObject()! as RenderBox;
+                  _panelMenu(box.localToGlobal(Offset.zero));
+                },
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: view.chords.isEmpty && s.panel == BottomPanel.chords
+                  ? Text(
+                      _subtitle(s, view),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: body(13, color: ProvaColors.muted),
+                    )
+                  : Align(
+                      alignment: Alignment.centerRight,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(mainAxisSize: MainAxisSize.min, children: _strip(s, view)),
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _header(ProvaSettings s, _View view) {
+    final compact = context.compact;
+    final scale = s.scale;
+    final style = display(compact ? 18 : 28, weight: FontWeight.w600);
+    final root = noteName(s.root, s.naming);
+    final title = Transform.translate(
+      // Der Text steht bündig, die Fläche beim Darüberfahren ragt hinaus.
+      offset: const Offset(-8, 0),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PickerText(
+            text: root,
+            style: style,
+            hitHeight: compact ? 42 : 0,
+            label: tr('Grundton wählen, jetzt $root', 'Choose the root, now $root'),
+            onTap: _chooseRoot,
           ),
-          if (hasWindowButtons) const SizedBox(width: windowButtonsWidth),
+          Flexible(
+            child: PickerText(
+              text: scale.type.shortName,
+              style: style,
+              hitHeight: compact ? 42 : 0,
+              label: tr(
+                'Tonleiter wählen, jetzt ${scale.type.shortName}',
+                'Choose the scale, now ${scale.type.shortName}',
+              ),
+              onTap: _chooseScale,
+            ),
+          ),
         ],
       ),
     );
+    final play = compact || context.screenSize.width < 1000
+        ? IconAction(
+            icon: _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            tooltip: _playing ? tr('Anhalten', 'Stop') : tr('Abspielen', 'Play'),
+            solid: true,
+            onTap: _togglePlay,
+          )
+        : ProvaButton(
+            label: _playing ? tr('Anhalten', 'Stop') : tr('Abspielen', 'Play'),
+            icon: _playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
+            solid: true,
+            onTap: _togglePlay,
+          );
+    final gap = SizedBox(width: compact ? 8 : 12);
+    return Row(
+      crossAxisAlignment: compact ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        if (!compact) ...[
+          const Padding(padding: EdgeInsets.only(top: 4), child: ProvaLogo(size: 30)),
+          const SizedBox(width: 12),
+        ],
+        Expanded(
+          child: compact
+              ? title
+              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [title, _subline(s, view)]),
+        ),
+        const SizedBox(width: 12),
+        if (compact) ...[
+          ProvaButton(
+            label: s.pattern == null && context.screenSize.width < 720
+                ? tr('Alle Bünde', 'All frets')
+                : PositionStepper.nameOf(s.pattern),
+            tooltip: tr('Lage wählen', 'Choose a position'),
+            chevron: true,
+            onTap: _choosePosition,
+          ),
+          gap,
+        ],
+        LabelSwitch(mode: s.labels, onChanged: _state.setLabels),
+        gap,
+        ProvaButton(label: tr('Üben', 'Practise'), onTap: _openPractice),
+        gap,
+        play,
+        SizedBox(width: compact ? 4 : 8),
+        IconAction(icon: Icons.settings_outlined, tooltip: tr('Einstellungen', 'Settings'), onTap: _openSettings),
+        if (hasWindowButtons) const SizedBox(width: windowButtonsWidth),
+      ],
+    );
+  }
+
+  /// Die Zeile unter dem Titel, wenn nötig mit dem Hinweis auf eine leichter
+  /// lesbare Tonart.
+  Widget _subline(ProvaSettings s, _View view) {
+    final scale = s.scale;
+    final simpler = s.panel == BottomPanel.notes ? scale.simplerRoot : null;
+    final text = _subtitle(s, view);
+    return Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Wrap(
+        spacing: 10,
+        runSpacing: 2,
+        children: [
+          if (text.isNotEmpty || simpler == null)
+            Text(
+              text,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: body(14, color: ProvaColors.muted),
+            ),
+          if (simpler != null)
+            LinkText(
+              tr(
+                'Leichter zu lesen als ${ScaleText.full(Scale(simpler, scale.type), s.naming)}',
+                'Easier to read as ${ScaleText.full(Scale(simpler, scale.type), s.naming)}',
+              ),
+              onTap: () => _state.setRoot(simpler),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Ein, zwei kurze Sätze zu dem, was gerade zu sehen ist.
+  String _subtitle(ProvaSettings s, _View view) {
+    final scale = s.scale;
+    final cmp = view.comparison;
+    if (cmp != null) {
+      final other = ScaleText.full(cmp.other, s.naming);
+      if (cmp.same) return tr('Die gleichen Töne wie $other.', 'The same notes as $other.');
+      return tr(
+        'Anders als $other: ${cmp.summary()}. Sonst gleich.',
+        'Unlike $other: ${cmp.summary()}. Otherwise the same.',
+      );
+    }
+    final fit = ScaleChords.fitText(scale, s.naming);
+    final fitSentence = fit == null ? '' : '${fit[0].toUpperCase()}${fit.substring(1)}.';
+    if (s.panel == BottomPanel.chords) {
+      final chord = view.chord;
+      if (chord != null) {
+        final notes = chord.steps.map((k) => noteName(scale.notes[k], s.naming)).join(', ');
+        return '${chord.symbol(s.naming)}: $notes';
+      }
+      if (view.chords.isEmpty) {
+        return tr(
+          'Aus dieser Tonleiter baut man keine Akkorde in Terzen. $fitSentence',
+          'This scale has no chords built in thirds. $fitSentence',
+        ).trim();
+      }
+      return tr(
+        'Tippe auf einen Akkord, um ihn auf dem Griffbrett zu sehen.',
+        'Tap a chord to see it on the fretboard.',
+      );
+    }
+    final origin = ScaleText.origin(scale, s.naming);
+    return [if (origin != null) '$origin.', if (fitSentence.isNotEmpty) fitSentence].join(' ');
   }
 
   String _labelFor(ProvaSettings s, Scale scale, int idx) => switch (s.labels) {
@@ -562,236 +747,90 @@ class _ExploreScreenState extends State<ExploreScreen> {
         dots.add(BoardDot(p, label, kind));
       }
     }
-    final compact = context.compact;
-    return ProvaCard(
-      padding: EdgeInsets.fromLTRB(compact ? 8 : 16, compact ? 8 : 14, compact ? 10 : 18, compact ? 2 : 6),
-      child: Fretboard(
-        guitar: guitar,
-        dots: dots,
-        naming: s.naming,
-        leftHanded: s.leftHanded,
-        lowStringOnTop: s.lowStringOnTop,
-        windowFrom: pattern?.from,
-        windowTo: pattern?.to,
-        sounding: _sounding,
-        onTap: (p) => _sound(guitar.midiAt(p)),
-        onMenu: _menu,
-      ),
+    return Fretboard(
+      guitar: guitar,
+      dots: dots,
+      naming: s.naming,
+      leftHanded: s.leftHanded,
+      lowStringOnTop: s.lowStringOnTop,
+      windowFrom: pattern?.from,
+      windowTo: pattern?.to,
+      sounding: _sounding,
+      onTap: (p) => _sound(guitar.midiAt(p)),
+      onMenu: _menu,
     );
   }
 
-  /// Leiste über den Kärtchen (nur am Computer und Tablet): Ansicht wählen,
-  /// dazu was zur Ansicht gehört.
-  Widget _panelBar(ProvaSettings s, _View view) {
-    final pill = 44.0;
-    return Align(
-      alignment: Alignment.topLeft,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
+  /// Beim Vergleichen rechts neben den Tönen: womit, was die Farben heissen,
+  /// beide anhören.
+  Widget _compareTools(ProvaSettings s, ScaleComparison cmp) {
+    final other = ScaleText.full(cmp.other, s.naming);
+    final small = body(13, color: ProvaColors.muted, weight: FontWeight.w500);
+    Widget legend(Widget mark, String text) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        mark,
+        const SizedBox(width: 7),
+        Text(text, style: small),
+      ],
+    );
+    return Wrap(
+      spacing: 16,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (cmp.changed.isNotEmpty) legend(ColourDot(ProvaColors.sun, size: 10), tr('anders', 'different')),
+        Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            SegmentedButton<BottomPanel>(
-              showSelectedIcon: false,
-              segments: [
-                for (final p in BottomPanel.values) ButtonSegment(value: p, label: Text(_PanelPill.nameOf(p))),
-              ],
-              selected: {s.panel},
-              onSelectionChanged: (v) => _state.setPanel(v.first),
+            if (cmp.missing.isNotEmpty) ...[const DashedDot(), const SizedBox(width: 7)],
+            Text(cmp.missing.isEmpty ? tr('mit', 'with') : tr('nur in', 'only in'), style: small),
+            PickerText(
+              text: other,
+              label: tr('Andere Tonleiter wählen, jetzt $other', 'Choose the other scale, now $other'),
+              onTap: _chooseCompare,
             ),
-            if (s.panel == BottomPanel.compare) ...[
-              const SizedBox(width: 12),
-              InfoPill(
-                height: pill,
-                onTap: _chooseCompare,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(width: 8),
-                    Text(tr('mit', 'with'), style: body(14.5, color: ProvaColors.muted)),
-                    const SizedBox(width: 6),
-                    Text(ScaleText.full(view.comparison!.other, s.naming), style: body(15, weight: FontWeight.w600)),
-                    const SizedBox(width: 4),
-                    Icon(Icons.expand_more_rounded, size: 20, color: ProvaColors.muted),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              InfoPill(
-                height: pill,
-                onTap: _playBoth,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const SizedBox(width: 6),
-                    Icon(Icons.play_arrow_rounded, size: 20, color: ProvaColors.teal),
-                    const SizedBox(width: 6),
-                    Text(tr('Beide anhören', 'Play both'), style: body(15, weight: FontWeight.w600)),
-                  ],
-                ),
-              ),
-            ],
-            if (s.panel == BottomPanel.chords && ScaleChords.available(s.scale)) ...[
-              const SizedBox(width: 12),
-              SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: [
-                  ButtonSegment(value: 3, label: Text(tr('Dreiklänge', 'Triads'))),
-                  ButtonSegment(value: 4, label: Text(tr('Vierklänge', 'Sevenths'))),
-                ],
-                selected: {s.chordSize},
-                onSelectionChanged: (v) => _state.setChordSize(v.first),
-              ),
-            ],
           ],
         ),
-      ),
+        ProvaButton(
+          label: tr('Beide anhören', 'Play both'),
+          icon: Icons.play_arrow_rounded,
+          height: 32,
+          onTap: _playBoth,
+        ),
+      ],
     );
   }
 
-  /// Die Kärtchen unter dem Griffbrett: Töne (auch beim Vergleich) oder Akkorde.
-  Widget _strip(ProvaSettings s, _View view) {
-    if (s.panel == BottomPanel.chords) return _chordStrip(s, view);
+  /// Die Reihe unter dem Griffbrett: Töne (auch beim Vergleich) oder Akkorde.
+  List<Widget> _strip(ProvaSettings s, _View view) {
     final scale = s.scale;
-    final compact = context.compact;
-    final guitar = s.guitar;
-    final start = _lowestRoot(scale, guitar, s.pattern) ?? (48 + scale.root.pitchClass);
+    if (s.panel == BottomPanel.chords) {
+      return [
+        for (final c in view.chords)
+          StripItem(
+            title: c.symbol(s.naming),
+            detail: c.roman(scale),
+            selected: _chord == c.degree,
+            mark: _chord == c.degree ? ProvaColors.mint : null,
+            onTap: () => _tapChord(c),
+          ),
+      ];
+    }
+    final start = _lowestRoot(scale, s.guitar, s.pattern) ?? (48 + scale.root.pitchClass);
     final sounding = _soundingMidi == null ? null : scale.indexOf(_soundingMidi! % 12);
     final cmp = view.comparison;
-    return Row(
-      children: [
-        for (var i = 0; i < scale.notes.length; i++) ...[
-          if (i > 0) SizedBox(width: compact ? 5 : 8),
-          Expanded(
-            child: _NoteChip(
-              name: noteName(scale.notes[i], s.naming),
-              interval: intervalLabel(scale.intervals[i]),
-              root: i == 0,
-              changed: cmp != null && cmp.changed.contains(i),
-              extra: cmp?.insteadLabel(i),
-              sounding: sounding == i,
-              compact: compact,
-              onTap: () => _sound(start + scale.intervals[i].semitones),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _chordStrip(ProvaSettings s, _View view) {
-    final compact = context.compact;
-    final chords = view.chords;
-    if (chords.isEmpty) {
-      final fit = ScaleChords.fitText(s.scale, s.naming);
-      return ProvaCard(
-        padding: EdgeInsets.symmetric(horizontal: compact ? 12 : 20),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            tr(
-              'Aus dieser Tonleiter baut man keine Stufenakkorde.${fit == null ? '' : ' Sie $fit.'}',
-              'This scale has no chords built in thirds.${fit == null ? '' : ' It $fit.'}',
-            ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: body(compact ? 14 : 16),
-          ),
+    return [
+      for (var i = 0; i < scale.notes.length; i++)
+        StripItem(
+          title: noteName(scale.notes[i], s.naming),
+          detail: intervalLabel(scale.intervals[i]),
+          extra: cmp?.insteadLabel(i),
+          mark: i == 0 ? ProvaColors.brand : (cmp != null && cmp.changed.contains(i) ? ProvaColors.sun : null),
+          sounding: sounding == i,
+          onTap: () => _sound(start + scale.intervals[i].semitones),
         ),
-      );
-    }
-    return Row(
-      children: [
-        for (var i = 0; i < chords.length; i++) ...[
-          if (i > 0) SizedBox(width: compact ? 5 : 8),
-          Expanded(
-            child: _ChordChip(
-              symbol: chords[i].symbol(s.naming),
-              roman: chords[i].roman(s.scale),
-              selected: _chord == chords[i].degree,
-              compact: compact,
-              onTap: () => _tapChord(chords[i]),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// Unter den Kärtchen: Name, Herkunft, passender Akkord, Hinweis auf
-  /// leichtere Schreibweise; beim Vergleich was anders ist; bei den Akkorden
-  /// die Töne des gewählten Akkords.
-  Widget _info(ProvaSettings s, _View view) {
-    final scale = s.scale;
-    final muted = body(15.5, color: ProvaColors.muted);
-    final cmp = view.comparison;
-    final chord = view.chord;
-    final children = <Widget>[Text(ScaleText.full(scale, s.naming), style: display(17))];
-    if (cmp != null) {
-      final other = ScaleText.full(cmp.other, s.naming);
-      children.add(
-        Text(
-          cmp.same
-              ? tr('Die gleichen Töne wie $other', 'The same notes as $other')
-              : tr('Anders als $other: ${cmp.summary()}', 'Unlike $other: ${cmp.summary()}'),
-          style: body(15.5, weight: FontWeight.w600),
-        ),
-      );
-      if (!cmp.same) {
-        children.add(
-          Text(
-            tr('Gelb: anders · Gestrichelt: der Ton aus $other', 'Yellow: different · Dashed: the note from $other'),
-            style: muted,
-          ),
-        );
-      }
-    } else if (s.panel == BottomPanel.chords && view.chords.isNotEmpty) {
-      if (chord == null) {
-        children.add(
-          Text(
-            tr(
-              'Tippe auf einen Akkord, um ihn auf dem Griffbrett zu sehen.',
-              'Tap a chord to see it on the fretboard.',
-            ),
-            style: muted,
-          ),
-        );
-      } else {
-        final notes = chord.steps.map((k) => noteName(scale.notes[k], s.naming)).join(' · ');
-        children.add(Text('${chord.symbol(s.naming)}: $notes', style: body(15.5, weight: FontWeight.w600)));
-      }
-    } else {
-      final origin = ScaleText.origin(scale, s.naming);
-      final fit = ScaleChords.fitText(scale, s.naming);
-      if (origin != null) children.add(Text(origin, style: muted));
-      if (fit != null) children.add(Text(fit, style: muted));
-      final simpler = scale.simplerRoot;
-      if (simpler != null) {
-        children.add(
-          IntrinsicWidth(
-            child: InfoPill(
-              height: 36,
-              onTap: () => _state.setRoot(simpler),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const SizedBox(width: 8),
-                  Icon(Icons.auto_fix_high_rounded, size: 18, color: ProvaColors.teal),
-                  const SizedBox(width: 8),
-                  Text(
-                    tr(
-                      'Leichter zu lesen als ${ScaleText.full(Scale(simpler, scale.type), s.naming)}',
-                      'Easier to read as ${ScaleText.full(Scale(simpler, scale.type), s.naming)}',
-                    ),
-                    style: body(14.5, weight: FontWeight.w600),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      }
-    }
-    return Wrap(spacing: 18, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: children);
+    ];
   }
 }
 
@@ -814,381 +853,4 @@ class _View {
   final ScaleComparison? comparison;
   final List<ScaleChord> chords;
   final ScaleChord? chord;
-}
-
-/// Auf dem Handy: Pille vor den Kärtchen, öffnet das Menü der Ansicht.
-class _PanelPill extends StatelessWidget {
-  const _PanelPill({required this.panel, required this.onMenu});
-  final BottomPanel panel;
-  final void Function(Offset at) onMenu;
-
-  static String nameOf(BottomPanel p) => switch (p) {
-    BottomPanel.notes => tr('Töne', 'Notes'),
-    BottomPanel.compare => tr('Vergleichen', 'Compare'),
-    BottomPanel.chords => tr('Akkorde', 'Chords'),
-  };
-
-  static IconData iconOf(BottomPanel p) => switch (p) {
-    BottomPanel.notes => Icons.music_note_rounded,
-    BottomPanel.compare => Icons.compare_arrows_rounded,
-    BottomPanel.chords => Icons.piano_rounded,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final r = BorderRadius.circular(14);
-    return Tooltip(
-      message: tr('Ansicht wählen', 'Choose the view'),
-      child: Material(
-        color: Colors.transparent,
-        child: Ink(
-          width: 64,
-          decoration: BoxDecoration(
-            borderRadius: r,
-            color: ProvaColors.card,
-            border: Border.all(color: ProvaColors.line),
-          ),
-          child: InkWell(
-            borderRadius: r,
-            onTap: () {
-              final box = context.findRenderObject()! as RenderBox;
-              onMenu(box.localToGlobal(Offset(0, box.size.height * 0.2)));
-            },
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(iconOf(panel), size: 20, color: ProvaColors.ink),
-                const SizedBox(height: 2),
-                FittedBox(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Text(nameOf(panel), style: body(11.5, weight: FontWeight.w600)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Ein Akkord der Tonleiter: Zeichen gross, Stufe klein darunter.
-class _ChordChip extends StatelessWidget {
-  const _ChordChip({
-    required this.symbol,
-    required this.roman,
-    required this.selected,
-    required this.compact,
-    required this.onTap,
-  });
-  final String symbol;
-  final String roman;
-  final bool selected;
-  final bool compact;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final r = BorderRadius.circular(compact ? 14 : 18);
-    final fg = selected ? Colors.white : ProvaColors.ink;
-    final sub = selected ? Colors.white.withValues(alpha: 0.85) : ProvaColors.muted;
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        decoration: BoxDecoration(
-          borderRadius: r,
-          gradient: selected ? gradientOf(ProvaColors.mint) : null,
-          color: selected ? null : ProvaColors.card,
-          border: Border.all(color: selected ? Colors.transparent : ProvaColors.line),
-        ),
-        child: InkWell(
-          borderRadius: r,
-          onTap: onTap,
-          child: Center(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: compact
-                    ? Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: symbol,
-                              style: display(16, color: fg),
-                            ),
-                            TextSpan(
-                              text: '  $roman',
-                              style: body(12.5, color: sub),
-                            ),
-                          ],
-                        ),
-                      )
-                    : Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(symbol, style: display(21, color: fg)),
-                          const SizedBox(height: 4),
-                          Text(
-                            roman,
-                            style: body(15, color: sub, weight: FontWeight.w500),
-                          ),
-                        ],
-                      ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Auswahl in der Kopfzeile: kleine Beschriftung, darunter der Wert.
-class _Selector extends StatelessWidget {
-  const _Selector({required this.label, required this.value, required this.onTap, this.strong = false});
-  final String label;
-  final String value;
-  final bool strong;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final compact = context.compact;
-    final h = compact ? 44.0 : 52.0;
-    final fg = strong ? Colors.white : ProvaColors.ink;
-    final r = BorderRadius.circular(h);
-    return Material(
-      color: Colors.transparent,
-      child: Ink(
-        height: h,
-        decoration: BoxDecoration(
-          borderRadius: r,
-          gradient: strong ? gradientOf(ProvaColors.brand, horizontal: true) : null,
-          color: strong ? null : ProvaColors.card,
-          border: strong ? null : Border.all(color: ProvaColors.line),
-        ),
-        child: InkWell(
-          borderRadius: r,
-          onTap: onTap,
-          // Bei sehr wenig Platz: weniger Rand, ohne Pfeil, notfalls abgeschnitten.
-          child: LayoutBuilder(
-            builder: (context, c) {
-              final tight = c.maxWidth < 110;
-              return ClipRect(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: tight ? 10 : (compact ? 14 : 18)),
-                  child: _content(fg, compact, tight),
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _content(Color fg, bool compact, bool tight) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                maxLines: 1,
-                style: body(
-                  compact ? 11.5 : 12.5,
-                  color: strong ? Colors.white.withValues(alpha: 0.82) : ProvaColors.muted,
-                ),
-              ),
-              Text(
-                value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: display(compact ? 15 : 17, color: fg),
-              ),
-            ],
-          ),
-        ),
-        if (!tight) ...[
-          const SizedBox(width: 6),
-          Icon(Icons.expand_more_rounded, size: 20, color: strong ? Colors.white : ProvaColors.muted),
-        ],
-      ],
-    );
-  }
-}
-
-/// Was in den Punkten steht: Noten, Intervalle oder Stufen. Wenig Platz:
-/// eine Pille, die beim Antippen weiterschaltet.
-class _LabelSwitch extends StatelessWidget {
-  const _LabelSwitch({required this.mode, required this.onChanged});
-  final LabelMode mode;
-  final ValueChanged<LabelMode> onChanged;
-
-  static String _name(LabelMode m) => switch (m) {
-    LabelMode.names => tr('Noten', 'Notes'),
-    LabelMode.intervals => tr('Intervalle', 'Intervals'),
-    LabelMode.degrees => tr('Stufen', 'Degrees'),
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final compact = context.compact;
-    if (compact || MediaQuery.sizeOf(context).width < 1100) {
-      final next = LabelMode.values[(mode.index + 1) % LabelMode.values.length];
-      return Tooltip(
-        message: tr('Beschriftung: weiter zu ${_name(next)}', 'Labels: switch to ${_name(next)}'),
-        child: InfoPill(
-          height: compact ? 42 : 48,
-          onTap: () => onChanged(next),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SizedBox(width: 8),
-              Icon(Icons.label_outline_rounded, size: 18, color: ProvaColors.muted),
-              const SizedBox(width: 6),
-              Text(_name(mode), style: body(compact ? 14 : 15, weight: FontWeight.w600)),
-            ],
-          ),
-        ),
-      );
-    }
-    return SegmentedButton<LabelMode>(
-      showSelectedIcon: false,
-      segments: [for (final m in LabelMode.values) ButtonSegment(value: m, label: Text(_name(m)))],
-      selected: {mode},
-      onSelectionChanged: (v) => onChanged(v.first),
-      style: const ButtonStyle(visualDensity: VisualDensity(vertical: 1)),
-    );
-  }
-}
-
-class _PlayButton extends StatelessWidget {
-  const _PlayButton({required this.playing, required this.onTap});
-  final bool playing;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final compact = context.compact;
-    final label = playing ? tr('Anhalten', 'Stop') : tr('Abspielen', 'Play');
-    if (compact) {
-      return RoundIconButton(
-        icon: playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
-        tooltip: label,
-        size: 42,
-        onPressed: onTap,
-      );
-    }
-    return GradientButton(
-      label: label,
-      icon: playing ? Icons.stop_rounded : Icons.play_arrow_rounded,
-      secondary: true,
-      height: 48,
-      fontSize: 17,
-      onPressed: onTap,
-    );
-  }
-}
-
-/// Ein Ton der Tonleiter: Name gross, Intervall klein darunter.
-class _NoteChip extends StatelessWidget {
-  const _NoteChip({
-    required this.name,
-    required this.interval,
-    required this.root,
-    required this.sounding,
-    required this.compact,
-    required this.onTap,
-    this.changed = false,
-    this.extra,
-  });
-  final String name;
-  final String interval;
-  final bool root;
-
-  /// Beim Vergleich: anders als in der anderen Tonleiter (gelb).
-  final bool changed;
-
-  /// Beim Vergleich: „statt 4“.
-  final String? extra;
-  final bool sounding;
-  final bool compact;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final r = BorderRadius.circular(compact ? 14 : 18);
-    final fg = root ? Colors.white : (changed ? const Color(0xFF16171C) : ProvaColors.ink);
-    final sub = root
-        ? Colors.white.withValues(alpha: 0.85)
-        : (changed ? const Color(0xFF16171C).withValues(alpha: 0.72) : ProvaColors.muted);
-    final interval = extra == null ? this.interval : '${this.interval} · $extra';
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 120),
-      decoration: BoxDecoration(
-        borderRadius: r,
-        boxShadow: sounding ? [BoxShadow(color: ProvaColors.teal.withValues(alpha: 0.45), blurRadius: 16)] : null,
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: r,
-            gradient: root ? gradientOf(ProvaColors.brand) : (changed ? gradientOf(ProvaColors.sun) : null),
-            color: root || changed ? null : ProvaColors.card,
-            border: Border.all(
-              color: sounding ? ProvaColors.teal : (root || changed ? Colors.transparent : ProvaColors.line),
-              width: sounding ? 2.5 : 1,
-            ),
-          ),
-          child: InkWell(
-            borderRadius: r,
-            onTap: onTap,
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: compact
-                      ? Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: name,
-                                style: display(17, color: fg),
-                              ),
-                              TextSpan(
-                                text: '  $interval',
-                                style: body(13, color: sub),
-                              ),
-                            ],
-                          ),
-                        )
-                      : Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(name, style: display(24, color: fg)),
-                            const SizedBox(height: 4),
-                            Text(
-                              interval,
-                              style: body(15, color: sub, weight: FontWeight.w500),
-                            ),
-                          ],
-                        ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }

@@ -7,10 +7,10 @@ import '../../app/error_log.dart';
 import '../../app/l10n.dart';
 import '../../app/theme.dart';
 import '../../app/version.dart';
-import '../../app/window_buttons.dart';
 import '../../core/music/guitar.dart';
 import '../../core/music/names.dart';
 import '../../core/prova_state.dart';
+import '../../widgets/controls.dart';
 import '../../widgets/visuals.dart';
 import 'update_section.dart';
 
@@ -32,18 +32,12 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                WindowDragArea(
-                  doubleTapMaximizes: false,
-                  child: Padding(
-                    padding: EdgeInsets.only(right: hasWindowButtons ? windowButtonsWidth : 0),
-                    child: ScreenHeader(title: tr('Einstellungen', 'Settings')),
-                  ),
-                ),
+                PageHeader(title: tr('Einstellungen', 'Settings')),
                 gap,
                 Expanded(
                   child: Center(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 820),
+                      constraints: const BoxConstraints(maxWidth: 760),
                       child: ListView(
                         children: [
                           _Section(
@@ -70,13 +64,11 @@ class SettingsScreen extends StatelessWidget {
                               _Row(
                                 title: tr('Bünde', 'Frets'),
                                 detail: tr('So viele Bünde zeigt das Griffbrett.', 'How many frets the neck shows.'),
-                                trailing: SegmentedButton<int>(
-                                  showSelectedIcon: false,
-                                  segments: [
-                                    for (final f in Guitar.fretChoices) ButtonSegment(value: f, label: Text('$f')),
-                                  ],
-                                  selected: {s.frets},
-                                  onSelectionChanged: (v) => state.update((x) => x.frets = v.first),
+                                trailing: Segments<int>(
+                                  values: Guitar.fretChoices,
+                                  labelOf: (f) => '$f',
+                                  selected: s.frets,
+                                  onChanged: (v) => state.update((x) => x.frets = v),
                                 ),
                               ),
                               _SwitchRow(
@@ -108,17 +100,11 @@ class SettingsScreen extends StatelessWidget {
                                         'B, B♭, F♯, E♭ wie international üblich',
                                         'B, B♭, F♯, E♭ as used internationally',
                                       ),
-                                trailing: SegmentedButton<NoteNaming>(
-                                  showSelectedIcon: false,
-                                  segments: [
-                                    ButtonSegment(value: NoteNaming.german, label: Text(tr('Deutsch', 'German'))),
-                                    ButtonSegment(
-                                      value: NoteNaming.international,
-                                      label: Text(tr('International', 'International')),
-                                    ),
-                                  ],
-                                  selected: {s.naming},
-                                  onSelectionChanged: (v) => state.update((x) => x.naming = v.first),
+                                trailing: Segments<NoteNaming>(
+                                  values: NoteNaming.values,
+                                  labelOf: (n) => n == NoteNaming.german ? tr('Deutsch', 'German') : 'International',
+                                  selected: s.naming,
+                                  onChanged: (v) => state.update((x) => x.naming = v),
                                 ),
                               ),
                               _SwitchRow(
@@ -135,27 +121,24 @@ class SettingsScreen extends StatelessWidget {
                             children: [
                               _Row(
                                 title: tr('Farben', 'Colours'),
-                                trailing: SegmentedButton<ThemeMode>(
-                                  showSelectedIcon: false,
-                                  segments: [
-                                    ButtonSegment(value: ThemeMode.dark, label: Text(tr('Dunkel', 'Dark'))),
-                                    ButtonSegment(value: ThemeMode.light, label: Text(tr('Hell', 'Light'))),
-                                    ButtonSegment(value: ThemeMode.system, label: Text(tr('Wie das Gerät', 'System'))),
-                                  ],
-                                  selected: {s.themeMode},
-                                  onSelectionChanged: (v) => state.update((x) => x.themeMode = v.first),
+                                trailing: Segments<ThemeMode>(
+                                  values: const [ThemeMode.dark, ThemeMode.light, ThemeMode.system],
+                                  labelOf: (m) => switch (m) {
+                                    ThemeMode.dark => tr('Dunkel', 'Dark'),
+                                    ThemeMode.light => tr('Hell', 'Light'),
+                                    ThemeMode.system => tr('Wie das Gerät', 'System'),
+                                  },
+                                  selected: s.themeMode,
+                                  onChanged: (v) => state.update((x) => x.themeMode = v),
                                 ),
                               ),
                               _Row(
                                 title: tr('Sprache', 'Language'),
-                                trailing: SegmentedButton<AppLanguage?>(
-                                  showSelectedIcon: false,
-                                  segments: [
-                                    for (final l in AppLanguage.values) ButtonSegment(value: l, label: Text(l.label)),
-                                    ButtonSegment(value: null, label: Text(tr('Wie das Gerät', 'System'))),
-                                  ],
-                                  selected: {s.language},
-                                  onSelectionChanged: (v) => state.setLanguage(v.first),
+                                trailing: Segments<AppLanguage?>(
+                                  values: const [...AppLanguage.values, null],
+                                  labelOf: (l) => l?.label ?? tr('Wie das Gerät', 'System'),
+                                  selected: s.language,
+                                  onChanged: state.setLanguage,
                                 ),
                               ),
                             ],
@@ -185,12 +168,12 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ProvaCard(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: display(19)),
+          Text(title, style: display(18, weight: FontWeight.w600)),
           const SizedBox(height: 4),
           for (var i = 0; i < children.length; i++) ...[
             if (i > 0) Divider(height: 1, color: ProvaColors.line),
@@ -215,7 +198,7 @@ class _Row extends StatelessWidget {
     final text = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: body(16, weight: FontWeight.w600)),
+        Text(title, style: body(15, weight: FontWeight.w600)),
         if (detail != null) Text(detail!, style: body(14, color: ProvaColors.muted)),
       ],
     );
@@ -261,7 +244,7 @@ class _SwitchRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: body(16, weight: FontWeight.w600)),
+                  Text(title, style: body(15, weight: FontWeight.w600)),
                   Text(detail, style: body(14, color: ProvaColors.muted)),
                 ],
               ),
@@ -301,21 +284,23 @@ class _Stepper extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        RoundIconButton(
+        IconAction(
           icon: Icons.remove_rounded,
           size: small ? 34 : 40,
           tooltip: tr('Weniger', 'Less'),
-          onPressed: value > min ? () => onChanged(value - 1) : null,
+          bordered: true,
+          onTap: value > min ? () => onChanged(value - 1) : null,
         ),
         SizedBox(
           width: small ? 38 : 54,
           child: Text(label ?? '$value', textAlign: TextAlign.center, style: display(18)),
         ),
-        RoundIconButton(
+        IconAction(
           icon: Icons.add_rounded,
           size: small ? 34 : 40,
           tooltip: tr('Mehr', 'More'),
-          onPressed: value < max ? () => onChanged(value + 1) : null,
+          bordered: true,
+          onTap: value < max ? () => onChanged(value + 1) : null,
         ),
       ],
     );
@@ -416,6 +401,7 @@ class _Shortcuts extends StatelessWidget {
       ('#  −', tr('Grundton um einen Halbton höher oder tiefer schreiben', 'Raise or lower the root by a semitone')),
       ('← →', tr('Lage oder Muster wechseln', 'Change position or pattern')),
       (tr('Leertaste', 'Space'), tr('Tonleiter abspielen oder anhalten', 'Play or stop the scale')),
+      (tr('Ü', 'P'), tr('Üben', 'Practise')),
       ('1  2  3', tr('Noten, Intervalle oder Stufen zeigen', 'Show notes, intervals or degrees')),
     ];
     return _Section(

@@ -13,7 +13,7 @@
 
 ---
 
-Prova shows scales on the guitar fretboard and explains how they are built. Pick the root, the scale and the position at the top, and the fretboard shows every note in the right place and correctly spelt: F♯ in D major, B♭ in F major, C♭ in G Super Locrian.
+Prova shows scales on the guitar fretboard and explains how they are built. Pick the root, the scale and the position, and the fretboard shows every note in the right place and correctly spelt: F♯ in D major, B♭ in F major, C♭ in G Super Locrian.
 
 Prova runs on **Windows** and **Android**, in **English and German**. It needs **no account**, collects **no data**, shows **no ads** and works **offline**.
 
@@ -38,11 +38,12 @@ Without installing: download `Prova-Windows.zip`, unzip it and run `Prova.exe`.
 - **33 scales in all 12 keys:** major and its modes, melodic minor and its modes (including Super Locrian), harmonic minor and its modes, pentatonics, blues, whole tone, diminished, bebop and more.
 - **Correctly spelt:** in seven-note scales every letter appears exactly once, with double flats or sharps where needed. If a key is hard to read (F♭ major, say), Prova shows the easier one next to it (E major).
 - **Where it comes from:** Prova tells you the parent of a mode, for example “G Super Locrian: 7th mode of A♭ melodic minor”.
-- **Switch the labels:** note names, intervals (1, ♭3, ♯11) or degrees. The root always glows in the pink-to-violet gradient.
-- **Positions in three ways:** the whole fretboard, a **four-fret** position, a **three-notes-per-string** pattern (two for pentatonics, like the well-known boxes) or one of the five **CAGED shapes** around the root. The other notes stay faintly visible. The arrow keys move to the next pattern.
+- **Switch the labels:** note names, intervals (1, ♭3, ♯11) or degrees. The root is always pink and violet. In Prova only the music has colour, all buttons are grey or white.
+- **Positions in three ways:** the whole fretboard, a **four-fret** position, a **three-notes-per-string** pattern (two for pentatonics, like the well-known boxes) or one of the five **CAGED shapes** around the root. The other notes stay faintly visible. The frets get narrower up the neck, as on a real guitar. The arrow keys move to the next pattern.
 - **Listen:** tap a note to hear it, play the scale up and down, or in a position the whole pattern from bottom to top.
 - **Compare:** Prova puts the closest well-known scale next to yours (or one you choose). What differs glows yellow, the notes of the other scale are dashed. For example: “Super Locrian is Locrian with ♭4 instead of 4”. You can play both one after the other.
 - **Chords of the scale:** triads or seventh chords on every degree (Gm7♭5, A♭m(maj7) …). Tap one to see it on the fretboard and hear it. Prova also tells you which chord a scale fits, for example G Super Locrian over G7alt.
+- **Practise:** three short exercises for every scale and position, through all twelve keys if you like. More [below](#practising).
 - **Your guitar:** standard, drop D, DADGAD, open G, open D, half a step down or your own tuning. Plus capo, 12 to 24 frets, left-handed and, if you like, the low string on top.
 - **Names:** international (B, B♭, F♯) or German (H, B, Fis, Es).
 - **Dark or light**, whichever you prefer.
@@ -53,17 +54,32 @@ Without installing: download `Prova-Windows.zip`, unzip it and run `Prova.exe`.
 
 <p align="center"><img src="bilder/caged_hell.png" width="800" alt="Light theme: A minor pentatonic in the E shape (CAGED) labelled with intervals"></p>
 
-Below the fretboard you switch between **Notes**, **Compare** and **Chords** (on a phone with the button to the left of the notes).
+## Practising
+
+- **Fill the gaps:** some notes of the position are missing. Tap where they belong.
+- **Find the notes:** “Where is the ♭5?” Find every place in the position. Prova asks for intervals or note names and shows you both afterwards.
+- **Name the scale:** Prova plays or shows a scale and you choose from four names. If you get it wrong, Prova tells you the difference, for example “6 instead of ♭6”, and plays both.
+
+Prova remembers what you know and asks the rest more often. Your progress for each scale and position stays on your device and can be deleted at any time.
+
+<p align="center"><img src="bilder/luecken.png" width="800" alt="Fill the gaps: two notes of G Super Locrian are still missing in fifth position, a wrong tap is ringed in red"></p>
+
+<p align="center"><img src="bilder/erkennen.png" width="800" alt="Name the scale: harmonic minor was chosen, melodic minor was right. The difference is explained below"></p>
+
+<p align="center"><img src="bilder/ueben.png" width="800" alt="Overview of the exercises with progress for each position"></p>
+
+## Getting around
+
+Below the fretboard you switch between **Notes**, **Compare** and **Chords** (on a phone with the button at the bottom left).
 
 Right-click (or long-press) a note for a menu: listen, use it as the root, or start the position there.
 
-**Keyboard shortcuts (Windows):** `c d e f g a b` choose the root (with German names `h` is B and `b` is B♭), `#` or `+` raises and `−` lowers it. `←` and `→` change the position or pattern, space plays the scale, `1 2 3` switch between notes, intervals and degrees.
+**Keyboard shortcuts (Windows):** `c d e f g a b` choose the root (with German names `h` is B and `b` is B♭), `#` or `+` raises and `−` lowers it. `←` and `→` change the position or pattern, space plays the scale, `1 2 3` switch between notes, intervals and degrees, `p` opens the exercises. While practising, Enter moves on, `1` to `4` pick an answer and `Esc` ends the round.
 
 <p align="center"><img src="bilder/handy.png" width="720" alt="Prova on a phone in landscape"></p>
 
 ## Coming soon
 
-- **Practice:** fill the gaps, find intervals, recognise scales, through all keys.
 - **Band:** drums, bass and piano accompany you to match the scale, in rock, funk, swing, bossa nova and ballad styles.
 - **Listening:** Prova listens through the microphone and shows the notes you play, plus a tuner.
 - Later also for bass and ukulele.

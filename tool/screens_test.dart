@@ -1,6 +1,7 @@
 // Bildschirmfotos für die Sichtprüfung und die Beschreibung (README).
 // Aufruf: flutter test tool/screens_test.dart --dart-define=SHOTS=<ordner>
 import 'dart:io';
+import 'dart:math' show Random;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -10,10 +11,18 @@ import 'package:prova/app/l10n.dart';
 import 'package:prova/core/music/names.dart';
 import 'package:prova/core/music/note.dart';
 import 'package:prova/core/music/patterns.dart';
+import 'package:prova/app/window_buttons.dart';
+import 'package:prova/core/music/guitar.dart';
+import 'package:prova/core/music/scales.dart';
+import 'package:prova/core/practice/progress.dart';
+import 'package:prova/core/practice/round.dart';
 import 'package:prova/core/prova_state.dart';
 import 'package:prova/core/settings.dart';
+import 'package:prova/features/practice/practice_home.dart';
+import 'package:prova/features/practice/practice_screen.dart';
 import 'package:prova/features/settings/settings_screen.dart';
 import 'package:prova/main.dart';
+import 'package:prova/widgets/fretboard.dart';
 
 const _out = String.fromEnvironment('SHOTS', defaultValue: 'build/screens');
 
@@ -49,10 +58,13 @@ Future<void> _shot(
   Size size = const Size(1280, 800),
   Widget? home,
   Future<void> Function()? after,
+  PracticeProgress? progress,
+  bool settle = true,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
-  final state = ProvaState.memory(settings);
+  debugWindowButtons = size.height > 520;
+  final state = ProvaState.memory(settings, progress);
   await tester.pumpWidget(ProvaApp(state: state, home: home));
   // Bilder (Logo) laden, bevor fotografiert wird.
   await tester.runAsync(() async {
@@ -60,10 +72,20 @@ Future<void> _shot(
       await precacheImage((e.widget as Image).image, e);
     }
   });
-  await tester.pumpAndSettle();
+  // Übungen gehen von selbst weiter: dort nur kurz warten.
+  Future<void> wait() async {
+    if (settle) {
+      await tester.pumpAndSettle();
+    } else {
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+  }
+
+  await wait();
   if (after != null) {
     await after();
-    await tester.pumpAndSettle();
+    await wait();
   }
   await tester.runAsync(() async {
     final ui.Image img = await captureImage(find.byType(MaterialApp).evaluate().first);
@@ -87,6 +109,15 @@ void main() {
       ProvaSettings(themeMode: ThemeMode.light, labels: LabelMode.intervals, positionStart: 5),
     );
     await _shot(tester, 'handy', ProvaSettings(), size: const Size(800, 370));
+    await _shot(tester, 'gross', ProvaSettings(positionStart: 5), size: const Size(1920, 1040));
+    await _shot(tester, 'klein', ProvaSettings(panel: BottomPanel.compare), size: const Size(900, 600));
+    await _shot(tester, 'hell', ProvaSettings(themeMode: ThemeMode.light, panel: BottomPanel.compare));
+    await _shot(
+      tester,
+      'chromatisch',
+      ProvaSettings(scaleId: 'chromatic', root: const Note(Letter.f, -1), panel: BottomPanel.notes, frets: 24),
+    );
+    await _shot(tester, 'handy_24', ProvaSettings(frets: 24), size: const Size(780, 360));
     await _shot(
       tester,
       'handy_hell_dur',
@@ -110,24 +141,14 @@ void main() {
         naming: NoteNaming.international,
       ),
     );
-    await _shot(
-      tester,
-      'grundton',
-      ProvaSettings(),
-      after: () => tester.tap(find.ancestor(of: find.text('Grundton'), matching: find.byType(InkWell)).first),
-    );
-    await _shot(
-      tester,
-      'tonleiter',
-      ProvaSettings(),
-      after: () => tester.tap(find.ancestor(of: find.text('Superlokrisch'), matching: find.byType(InkWell)).first),
-    );
+    await _shot(tester, 'grundton', ProvaSettings(), after: () => tester.tap(find.text('G').first));
+    await _shot(tester, 'tonleiter', ProvaSettings(), after: () => tester.tap(find.text('Superlokrisch')));
     await _shot(
       tester,
       'lage_handy',
       ProvaSettings(),
       size: const Size(800, 370),
-      after: () => tester.tap(find.ancestor(of: find.text('Lage'), matching: find.byType(InkWell)).first),
+      after: () => tester.tap(find.text('Ganzes Griffbrett')),
     );
     await _shot(tester, 'einstellungen', ProvaSettings(tuningId: 'custom'), home: const SettingsScreen());
     // Paket 2: Muster, Vergleich, Akkorde
@@ -136,7 +157,7 @@ void main() {
       tester,
       'akkorde',
       ProvaSettings(panel: BottomPanel.chords),
-      after: () => tester.tap(find.ancestor(of: find.text('Gm7♭5'), matching: find.byType(InkWell)).first),
+      after: () => tester.tap(find.text('Gm7♭5')),
     );
     await _shot(
       tester,
@@ -166,13 +187,13 @@ void main() {
       'handy_akkorde',
       ProvaSettings(panel: BottomPanel.chords, chordSize: 3),
       size: const Size(780, 360),
-      after: () => tester.tap(find.textContaining('G°', findRichText: true).first),
+      after: () => tester.tap(find.text('G°')),
     );
     await _shot(
       tester,
       'lage_wahl',
       ProvaSettings(positionKind: PatternKind.perString, patternId: 1),
-      after: () => tester.tap(find.ancestor(of: find.text('Lage'), matching: find.byType(InkWell)).first),
+      after: () => tester.tap(find.text('Muster 2')),
     );
     await _shot(
       tester,
@@ -181,5 +202,125 @@ void main() {
       size: const Size(800, 370),
       after: () => tester.tap(find.text('Vergleichen')),
     );
+  });
+  // Paket 3: Üben
+  testWidgets('Bildschirmfotos: Üben', (tester) async {
+    // Ein paar Tage geübt: die unteren Lagen sitzen, weiter oben wird es dünner.
+    PracticeProgress practised() {
+      final p = PracticeProgress();
+      final random = Random(4);
+      final g = const Guitar();
+      for (final t in ['altered', 'ionian', 'dorian', 'minor_pentatonic']) {
+        final type = Scales.byId(t);
+        for (final pos in Patterns.frets(g)) {
+          for (final e in ['gaps', 'find']) {
+            for (var i = 0; i < type.length; i++) {
+              for (var k = 0; k < 7 - pos.id && k < 5; k++) {
+                p.record(PracticeProgress.stepKey(e, type, pos, i), correct: random.nextDouble() < 0.86);
+              }
+            }
+          }
+        }
+        for (var k = 0; k < 3; k++) {
+          p.record(PracticeProgress.nameKey(type, hear: true), correct: true);
+        }
+      }
+      return p;
+    }
+
+    PracticeRound round(Exercise e, ProvaSettings s) => PracticeRound(e, s, PracticeProgress(), random: Random(12));
+
+    Future<void> tapCell(FretPosition p) async {
+      final board = find.byType(Fretboard);
+      final geo = BoardGeometry(tester.getSize(board), frets: tester.widget<Fretboard>(board).guitar.frets);
+      await tester.tapAt(tester.getTopLeft(board) + geo.centerOf(p));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    for (final (suffix, size, mode) in [
+      ('', const Size(1280, 800), ThemeMode.dark),
+      ('_handy', const Size(780, 360), ThemeMode.dark),
+      ('_hell', const Size(1280, 800), ThemeMode.light),
+    ]) {
+      ProvaSettings s({bool hear = false, int? position = 5}) =>
+          ProvaSettings(positionStart: position, practiceHear: hear, themeMode: mode, sound: false);
+      await _shot(
+        tester,
+        'ueben$suffix',
+        s()..sound = true,
+        home: const PracticeHome(),
+        size: size,
+        progress: practised(),
+      );
+      final a = s();
+      final gaps = (round(Exercise.gaps, a).question(0) as GapQuestion).hidden.toList();
+      await _shot(
+        tester,
+        'luecken$suffix',
+        a,
+        size: size,
+        home: PracticeScreen(exercise: Exercise.gaps, round: round(Exercise.gaps, a)),
+        settle: false,
+        after: () async {
+          await tapCell(gaps[0]);
+          await tapCell(gaps[1]);
+          await tapCell(const FretPosition(3, 5));
+        },
+      );
+      final b = s();
+      await _shot(
+        tester,
+        'finden$suffix',
+        b,
+        size: size,
+        home: PracticeScreen(exercise: Exercise.find, round: round(Exercise.find, b)),
+        settle: false,
+        after: () async => tapCell((round(Exercise.find, b).question(0) as FindQuestion).targets.first),
+      );
+      await _shot(
+        tester,
+        'finden_loesung$suffix',
+        b,
+        size: size,
+        home: PracticeScreen(exercise: Exercise.find, round: round(Exercise.find, b)),
+        settle: false,
+        after: () => tester.tap(find.text('Auflösen')),
+      );
+      final c = s(position: null);
+      final name = round(Exercise.name, c).question(0) as NameQuestion;
+      await _shot(
+        tester,
+        'erkennen$suffix',
+        c,
+        size: size,
+        home: PracticeScreen(exercise: Exercise.name, round: round(Exercise.name, c)),
+        settle: false,
+      );
+      await _shot(
+        tester,
+        'erkennen_falsch$suffix',
+        c,
+        size: size,
+        home: PracticeScreen(exercise: Exercise.name, round: round(Exercise.name, c)),
+        settle: false,
+        after: () => tester.tap(find.text(name.options.firstWhere((o) => o.id != name.scale.type.id).shortName)),
+      );
+      await _shot(
+        tester,
+        'schluss$suffix',
+        b,
+        size: size,
+        home: PracticeScreen(exercise: Exercise.find, round: round(Exercise.find, b)),
+        settle: false,
+        after: () async {
+          for (var i = 0; i < 10; i++) {
+            await tester.tap(find.text('Auflösen'));
+            await tester.pump();
+            await tester.tap(find.text('Weiter'));
+            await tester.pump();
+          }
+        },
+      );
+    }
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// Eine Farbpalette (dunkel oder hell). Dunkle Karten mit feinem Rand und vier leuchtende Verläufe.
+/// Eine Farbpalette (dunkel oder hell). Regel: Farbe nur für Musik (Grundton,
+/// Unterschied, Akkord, was gerade klingt). Alle Knöpfe sind grau oder weiss.
 class Palette {
   const Palette({
     required this.brightness,
@@ -11,6 +12,9 @@ class Palette {
     required this.muted,
     required this.ink,
     required this.track,
+    required this.chosen,
+    required this.rootDot,
+    required this.goldText,
     required this.brand,
     required this.mint,
     required this.sun,
@@ -31,10 +35,20 @@ class Palette {
   /// Leere Spur eines Balkens.
   final Color track;
 
-  /// Pink → Violett: Logo, Hauptknöpfe, Auswahl, der Grundton.
+  /// Gewähltes Feld in einem Umschalter (neutral, nie farbig).
+  final Color chosen;
+
+  /// Grundton auf dem Griffbrett: wie [brand], aber etwas dunkler, damit die
+  /// weisse Schrift gut lesbar ist.
+  final List<Color> rootDot;
+
+  /// Gelb als Schrift („statt 4“), hell und dunkel gut lesbar.
+  final Color goldText;
+
+  /// Pink → Violett: Logo und Grundton, sonst nichts.
   final List<Color> brand;
 
-  /// Mint → Blau: richtig, geschafft.
+  /// Mint → Blau: der gewählte Akkord.
   final List<Color> mint;
 
   /// Gelb → Pink: Hervorhebungen (z. B. der Unterschied beim Vergleich).
@@ -55,6 +69,9 @@ class Palette {
     muted: Color(0xFF8E939D),
     ink: Color(0xFFF3F4F6),
     track: Color(0xFF2A2C32),
+    chosen: Color(0xFF2E3037),
+    rootDot: [Color(0xFFE94BA3), Color(0xFF7F4DF3)],
+    goldText: Color(0xFFFFC83D),
     brand: [Color(0xFFFF7AC6), Color(0xFF9A6BFF)],
     mint: [Color(0xFF6EF0B5), Color(0xFF4C7CF0)],
     sun: [Color(0xFFFFC83D), Color(0xFFFF6F91)],
@@ -70,7 +87,10 @@ class Palette {
     line: Color(0xFFE2E4EA),
     muted: Color(0xFF686D78),
     ink: Color(0xFF16171C),
-    track: Color(0xFFECEEF2),
+    track: Color(0xFFE6E8EE),
+    chosen: Color(0xFFFFFFFF),
+    rootDot: [Color(0xFFE23C97), Color(0xFF7A3CF0)],
+    goldText: Color(0xFF9A5B00),
     brand: [Color(0xFFF0479C), Color(0xFF7A3CF0)],
     mint: [Color(0xFF29D398), Color(0xFF3F6FF0)],
     sun: [Color(0xFFFFB400), Color(0xFFFF5A8A)],
@@ -104,6 +124,15 @@ class ProvaColors {
   static Color get ink => _p.ink;
   static Color get track => _p.track;
   static Color get wrong => _p.wrong;
+  static Color get chosen => _p.chosen;
+
+  /// Rand von Knöpfen: etwas kräftiger als [line], damit er sichtbar bleibt.
+  static Color get outline => isDark ? const Color(0xFF383B43) : const Color(0xFFC9CDD6);
+  static Color get goldText => _p.goldText;
+
+  /// Fläche hinter einem Umschalter.
+  static Color get trough => isDark ? _p.card : _p.track;
+  static List<Color> get rootDot => _p.rootDot;
 
   static List<Color> get brand => _p.brand;
   static List<Color> get mint => _p.mint;
@@ -111,12 +140,6 @@ class ProvaColors {
   static List<Color> get sky => _p.sky;
 
   /// Einzelfarben aus den Verläufen (Symbole, Ränder, Text).
-  static Color get accent => _p.brand[1];
-  static Color get pink => _p.brand[0];
-  static Color get ok => _p.mint[0];
-  static Color get blue => _p.mint[1];
-  static Color get gold => _p.sun[0];
-  static Color get rose => _p.sun[1];
   static Color get teal => _p.sky[0];
 
   /// Schrift und Symbole auf Verläufen: immer weiss.
@@ -129,15 +152,6 @@ LinearGradient gradientOf(List<Color> colors, {bool horizontal = false}) => Line
   end: horizontal ? Alignment.centerRight : Alignment.bottomRight,
   colors: colors,
 );
-
-/// Weiches Leuchten unter einem farbigen Knopf.
-List<BoxShadow> glowOf(List<Color> colors, {double strength = 0.38, double blur = 26}) => [
-  BoxShadow(
-    color: colors.last.withValues(alpha: strength),
-    blurRadius: blur,
-    offset: const Offset(0, 10),
-  ),
-];
 
 /// Schriften: Sora für Überschriften, Knöpfe und Zahlen, IBM Plex Sans für Text.
 const kDisplayFont = 'Sora';
@@ -166,15 +180,15 @@ TextStyle body(double size, {Color? color, FontWeight weight = FontWeight.w400, 
 );
 
 ThemeData buildProvaTheme(Palette p) {
-  final dark = p.brightness == Brightness.dark;
-  final violet = p.brand[1];
-  final scheme = ColorScheme.fromSeed(seedColor: violet, brightness: p.brightness).copyWith(
-    primary: violet,
-    onPrimary: Colors.white,
-    primaryContainer: violet.withValues(alpha: dark ? 0.28 : 0.14),
+  final scheme = ColorScheme.fromSeed(seedColor: p.muted, brightness: p.brightness).copyWith(
+    primary: p.ink,
+    onPrimary: p.background,
+    primaryContainer: p.chosen,
     onPrimaryContainer: p.ink,
-    secondary: p.mint[1],
-    onSecondary: Colors.white,
+    secondary: p.ink,
+    onSecondary: p.background,
+    secondaryContainer: p.chosen,
+    onSecondaryContainer: p.ink,
     tertiary: p.sun[0],
     surface: p.card,
     onSurface: p.ink,
@@ -232,8 +246,8 @@ ThemeData buildProvaTheme(Palette p) {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        backgroundColor: violet,
-        foregroundColor: Colors.white,
+        backgroundColor: p.ink,
+        foregroundColor: p.background,
         disabledBackgroundColor: p.cardHigh,
         disabledForegroundColor: p.muted,
         textStyle: h(17),
@@ -258,7 +272,7 @@ ThemeData buildProvaTheme(Palette p) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: dark ? const Color(0xFFB48CFF) : violet,
+        foregroundColor: p.ink,
         textStyle: TextStyle(
           fontFamily: kBodyFont,
           fontFamilyFallback: kSignsFallback,
@@ -322,12 +336,12 @@ ThemeData buildProvaTheme(Palette p) {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: BorderSide(color: violet, width: 2),
+        borderSide: BorderSide(color: p.ink, width: 2),
       ),
     ),
     chipTheme: ChipThemeData(
       backgroundColor: p.cardHigh,
-      selectedColor: violet.withValues(alpha: dark ? 0.32 : 0.16),
+      selectedColor: p.chosen,
       side: BorderSide(color: p.line),
       labelStyle: TextStyle(
         fontFamily: kBodyFont,
@@ -338,34 +352,19 @@ ThemeData buildProvaTheme(Palette p) {
       ),
       shape: round,
     ),
-    segmentedButtonTheme: SegmentedButtonThemeData(
-      style: SegmentedButton.styleFrom(
-        backgroundColor: p.cardHigh,
-        foregroundColor: p.ink,
-        selectedBackgroundColor: violet,
-        selectedForegroundColor: Colors.white,
-        side: BorderSide(color: p.line),
-        textStyle: TextStyle(
-          fontFamily: kBodyFont,
-          fontFamilyFallback: kSignsFallback,
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : p.muted),
-      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? violet : p.track),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.background : p.muted),
+      trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? p.ink : p.track),
       trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
     ),
-    sliderTheme: SliderThemeData(activeTrackColor: violet, thumbColor: violet, inactiveTrackColor: p.track),
-    progressIndicatorTheme: ProgressIndicatorThemeData(color: violet, linearTrackColor: p.track),
+    sliderTheme: SliderThemeData(activeTrackColor: p.ink, thumbColor: p.ink, inactiveTrackColor: p.track),
+    progressIndicatorTheme: ProgressIndicatorThemeData(color: p.ink, linearTrackColor: p.track),
     listTileTheme: ListTileThemeData(iconColor: p.muted, textColor: p.ink),
     iconTheme: IconThemeData(color: p.ink),
     tabBarTheme: TabBarThemeData(
       labelColor: p.ink,
       unselectedLabelColor: p.muted,
-      indicatorColor: violet,
+      indicatorColor: p.ink,
       dividerColor: Colors.transparent,
       labelStyle: h(17),
       unselectedLabelStyle: h(17, FontWeight.w600),
