@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../app/l10n.dart';
 import '../../app/theme.dart';
 import '../../core/music/guitar.dart';
-import '../../core/music/hand_position.dart';
 import '../../core/music/names.dart';
 import '../../core/music/note.dart';
+import '../../core/music/patterns.dart';
 import '../../core/music/scales.dart';
 import '../../widgets/visuals.dart';
 
@@ -346,61 +346,153 @@ class _ScaleOption extends StatelessWidget {
   }
 }
 
-/// Ergebnis der Lage-Auswahl: ganzes Griffbrett oder eine Lage.
-class PositionChoice {
-  const PositionChoice(this.start);
-
-  /// Null = ganzes Griffbrett.
-  final int? start;
+/// Ergebnis der Lage-Auswahl: Art und Muster ([id] null = ganzes Griffbrett).
+class PatternChoice {
+  const PatternChoice(this.kind, this.id);
+  final PatternKind kind;
+  final int? id;
 }
 
-/// Lage wählen: ganzes Griffbrett oder eine Handposition (vier Bünde).
-Future<PositionChoice?> pickPosition(BuildContext context, {required int? current, required Guitar guitar}) {
-  return showDialog<PositionChoice>(
+/// Lage wählen: zuerst die Art (vier Bünde, Töne pro Saite, CAGED), dann
+/// das ganze Griffbrett oder ein Muster.
+Future<PatternChoice?> pickPattern(
+  BuildContext context, {
+  required PatternKind kind,
+  required int? currentId,
+  required Scale scale,
+  required Guitar guitar,
+}) {
+  return showDialog<PatternChoice>(
     context: context,
-    builder: (context) {
-      final first = HandPosition.first(guitar);
-      final last = HandPosition.lastStart(guitar);
-      final desktop = const {
-        TargetPlatform.windows,
-        TargetPlatform.linux,
-        TargetPlatform.macOS,
-      }.contains(Theme.of(context).platform);
-      return _PickerDialog(
-        title: tr('Lage wählen', 'Choose a position'),
-        maxWidth: 700,
-        footer: Text(
-          desktop
-              ? tr(
-                  'Eine Lage umfasst vier Bünde, einen pro Finger. Mit den Pfeiltasten ← und → wechselst du die Lage.',
-                  'A position spans four frets, one per finger. Use the arrow keys ← and → to move.',
-                )
-              : tr('Eine Lage umfasst vier Bünde, einen pro Finger.', 'A position spans four frets, one per finger.'),
-          style: body(14, color: ProvaColors.muted),
-        ),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _PositionOption(
-              title: tr('Ganzes Griffbrett', 'Whole fretboard'),
-              detail: tr('Alle Bünde', 'All frets'),
-              selected: current == null,
-              wide: true,
-              onTap: () => Navigator.pop(context, const PositionChoice(null)),
-            ),
-            for (var s = first; s <= last; s++)
-              _PositionOption(
-                title: HandPosition(s).name,
-                detail: HandPosition(s).detail(capo: guitar.capo),
-                selected: current == s,
-                onTap: () => Navigator.pop(context, PositionChoice(s)),
-              ),
-          ],
-        ),
-      );
-    },
+    builder: (context) => _PatternPicker(kind: kind, currentId: currentId, scale: scale, guitar: guitar),
   );
+}
+
+class _PatternPicker extends StatefulWidget {
+  const _PatternPicker({required this.kind, required this.currentId, required this.scale, required this.guitar});
+  final PatternKind kind;
+  final int? currentId;
+  final Scale scale;
+  final Guitar guitar;
+
+  @override
+  State<_PatternPicker> createState() => _PatternPickerState();
+}
+
+class _PatternPickerState extends State<_PatternPicker> {
+  late PatternKind _kind = widget.kind;
+
+  String _footer(bool desktop) {
+    final keys = desktop
+        ? tr(' Mit den Pfeiltasten ← und → gehst du zum nächsten.', ' Use the arrow keys ← and → to move on.')
+        : '';
+    return switch (_kind) {
+      PatternKind.frets => tr(
+        'Eine Lage umfasst vier Bünde, einen pro Finger.$keys',
+        'A position spans four frets, one per finger.$keys',
+      ),
+      PatternKind.perString =>
+        Patterns.notesPerString(widget.scale) == 2
+            ? tr(
+                'Auf jeder Saite liegen zwei Töne, wie in den bekannten Pentatonik-Boxen. Muster 1 beginnt auf der tiefen Saite mit dem Grundton.$keys',
+                'Each string has two notes, like the well-known pentatonic boxes. Pattern 1 starts on the low string with the root.$keys',
+              )
+            : tr(
+                'Auf jeder Saite liegen gleich viele Töne. So spielst du schnell und gleichmässig über alle Saiten. Muster 1 beginnt auf der tiefen Saite mit dem Grundton.$keys',
+                'Every string has the same number of notes, so you can play fast and evenly across all strings. Pattern 1 starts on the low string with the root.$keys',
+              ),
+      PatternKind.caged => tr(
+        'Fünf Formen, benannt nach den Griffen C, A, G, E und D. Jede liegt um einen Grundton herum, zusammen decken sie das ganze Griffbrett ab.$keys',
+        'Five shapes, named after the C, A, G, E and D chord shapes. Each one sits around a root, together they cover the whole neck.$keys',
+      ),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final desktop = const {
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+      TargetPlatform.macOS,
+    }.contains(Theme.of(context).platform);
+    final scale = widget.scale;
+    final guitar = widget.guitar;
+    final n = Patterns.notesPerString(scale);
+    final cagedOk = Patterns.tuningShift(guitar.tuning) != null;
+    final all = Patterns.of(_kind, scale, guitar);
+    final tooLong = _kind == PatternKind.perString ? Patterns.perStringTooLong(scale, guitar) : const <(int, int)>[];
+    final same = _kind == widget.kind;
+    final compact = context.compact;
+    return _PickerDialog(
+      title: tr('Lage wählen', 'Choose a position'),
+      maxWidth: 760,
+      footer: Text(_footer(desktop), style: body(14, color: ProvaColors.muted)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SegmentedButton<PatternKind>(
+            showSelectedIcon: false,
+            segments: [
+              for (final k in PatternKind.values)
+                ButtonSegment(value: k, label: Text(k.label(n)), enabled: k != PatternKind.caged || cagedOk),
+            ],
+            selected: {_kind},
+            onSelectionChanged: (v) => setState(() => _kind = v.first),
+          ),
+          if (!cagedOk) ...[
+            const SizedBox(height: 6),
+            Text(
+              tr('CAGED gibt es nur in der Standardstimmung.', 'CAGED only works in standard tuning.'),
+              style: body(13.5, color: ProvaColors.muted),
+            ),
+          ],
+          SizedBox(height: compact ? 10 : 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _PositionOption(
+                title: tr('Ganzes Griffbrett', 'Whole fretboard'),
+                detail: tr('Alle Bünde', 'All frets'),
+                selected: same && widget.currentId == null,
+                wide: true,
+                onTap: () => Navigator.pop(context, PatternChoice(_kind, null)),
+              ),
+              for (final p in all.where((p) => p.kind != PatternKind.perString))
+                _PositionOption(
+                  title: p.name,
+                  detail: Patterns.describe(p, scale),
+                  selected: same && widget.currentId == p.id,
+                  wide: _kind != PatternKind.frets,
+                  onTap: () => Navigator.pop(context, PatternChoice(_kind, p.id)),
+                ),
+              // Töne pro Saite: nach Stufe geordnet. Muster, die mehr Bünde
+              // brauchen, als das Griffbrett hat, stehen blass dazwischen.
+              if (_kind == PatternKind.perString)
+                for (var id = 0; id < scale.notes.length; id++)
+                  if (all.where((p) => p.id == id).firstOrNull case final p?)
+                    _PositionOption(
+                      title: p.name,
+                      detail: Patterns.describe(p, scale),
+                      selected: same && widget.currentId == p.id,
+                      wide: true,
+                      onTap: () => Navigator.pop(context, PatternChoice(_kind, p.id)),
+                    )
+                  else
+                    for (final (_, frets) in tooLong.where((x) => x.$1 == id))
+                      _PositionOption(
+                        title: tr('Muster ${id + 1}', 'Pattern ${id + 1}'),
+                        detail: tr('braucht $frets Bünde', 'needs $frets frets'),
+                        selected: false,
+                        wide: true,
+                        onTap: null,
+                      ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PositionOption extends StatelessWidget {
@@ -415,39 +507,44 @@ class _PositionOption extends StatelessWidget {
   final String detail;
   final bool selected;
   final bool wide;
-  final VoidCallback onTap;
+
+  /// Null: nicht wählbar (blass).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final fg = selected ? Colors.white : ProvaColors.ink;
     final r = BorderRadius.circular(16);
-    return SizedBox(
-      width: wide ? 190 : 120,
-      child: Material(
-        color: Colors.transparent,
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: r,
-            color: selected ? null : ProvaColors.cardHigh,
-            gradient: selected ? gradientOf(ProvaColors.brand) : null,
-            border: selected ? null : Border.all(color: ProvaColors.line),
-          ),
-          child: InkWell(
-            borderRadius: r,
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, maxLines: 1, style: display(15.5, color: fg)),
-                  const SizedBox(height: 2),
-                  Text(
-                    detail,
-                    maxLines: 1,
-                    style: body(13, color: selected ? Colors.white.withValues(alpha: 0.85) : ProvaColors.muted),
-                  ),
-                ],
+    return Opacity(
+      opacity: onTap == null ? 0.45 : 1,
+      child: SizedBox(
+        width: wide ? 190 : 120,
+        child: Material(
+          color: Colors.transparent,
+          child: Ink(
+            decoration: BoxDecoration(
+              borderRadius: r,
+              color: selected ? null : ProvaColors.cardHigh,
+              gradient: selected ? gradientOf(ProvaColors.brand) : null,
+              border: selected ? null : Border.all(color: ProvaColors.line),
+            ),
+            child: InkWell(
+              borderRadius: r,
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, maxLines: 1, style: display(15.5, color: fg)),
+                    const SizedBox(height: 2),
+                    Text(
+                      detail,
+                      maxLines: 1,
+                      style: body(13, color: selected ? Colors.white.withValues(alpha: 0.85) : ProvaColors.muted),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

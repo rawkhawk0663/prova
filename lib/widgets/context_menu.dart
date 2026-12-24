@@ -33,7 +33,14 @@ Future<T?> showContextMenu<T>(BuildContext context, {Offset? at, required List<M
               children: [
                 Icon(a.icon, size: 20, color: a.danger ? danger : null),
                 const SizedBox(width: 12),
-                Text(a.label, style: a.danger ? TextStyle(color: danger) : null),
+                Flexible(
+                  child: Text(
+                    a.label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: a.danger ? TextStyle(color: danger) : null,
+                  ),
+                ),
               ],
             ),
           ),

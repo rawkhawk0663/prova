@@ -414,7 +414,7 @@ class _Shortcuts extends StatelessWidget {
         tr('Grundton wählen (B ist das H mit ♭)', 'Choose the root (H = B natural, B = B♭ in German names)'),
       ),
       ('#  −', tr('Grundton um einen Halbton höher oder tiefer schreiben', 'Raise or lower the root by a semitone')),
-      ('← →', tr('Lage wechseln', 'Change position')),
+      ('← →', tr('Lage oder Muster wechseln', 'Change position or pattern')),
       (tr('Leertaste', 'Space'), tr('Tonleiter abspielen oder anhalten', 'Play or stop the scale')),
       ('1  2  3', tr('Noten, Intervalle oder Stufen zeigen', 'Show notes, intervals or degrees')),
     ];

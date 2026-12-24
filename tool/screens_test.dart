@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:prova/app/l10n.dart';
 import 'package:prova/core/music/names.dart';
 import 'package:prova/core/music/note.dart';
+import 'package:prova/core/music/patterns.dart';
 import 'package:prova/core/prova_state.dart';
 import 'package:prova/core/settings.dart';
 import 'package:prova/features/settings/settings_screen.dart';
@@ -129,5 +130,56 @@ void main() {
       after: () => tester.tap(find.ancestor(of: find.text('Lage'), matching: find.byType(InkWell)).first),
     );
     await _shot(tester, 'einstellungen', ProvaSettings(tuningId: 'custom'), home: const SettingsScreen());
+    // Paket 2: Muster, Vergleich, Akkorde
+    await _shot(tester, 'vergleich', ProvaSettings(panel: BottomPanel.compare));
+    await _shot(
+      tester,
+      'akkorde',
+      ProvaSettings(panel: BottomPanel.chords),
+      after: () => tester.tap(find.ancestor(of: find.text('Gm7♭5'), matching: find.byType(InkWell)).first),
+    );
+    await _shot(
+      tester,
+      'muster_3nps',
+      ProvaSettings(root: const Note(Letter.g), scaleId: 'ionian', positionKind: PatternKind.perString, patternId: 0),
+    );
+    await _shot(
+      tester,
+      'caged_hell',
+      ProvaSettings(
+        themeMode: ThemeMode.light,
+        root: const Note(Letter.a),
+        scaleId: 'minor_pentatonic',
+        positionKind: PatternKind.caged,
+        patternId: 3,
+        labels: LabelMode.intervals,
+      ),
+    );
+    await _shot(
+      tester,
+      'handy_vergleich',
+      ProvaSettings(panel: BottomPanel.compare, positionKind: PatternKind.perString, patternId: 0),
+      size: const Size(800, 370),
+    );
+    await _shot(
+      tester,
+      'handy_akkorde',
+      ProvaSettings(panel: BottomPanel.chords, chordSize: 3),
+      size: const Size(780, 360),
+      after: () => tester.tap(find.textContaining('G°', findRichText: true).first),
+    );
+    await _shot(
+      tester,
+      'lage_wahl',
+      ProvaSettings(positionKind: PatternKind.perString, patternId: 1),
+      after: () => tester.tap(find.ancestor(of: find.text('Lage'), matching: find.byType(InkWell)).first),
+    );
+    await _shot(
+      tester,
+      'handy_menue',
+      ProvaSettings(panel: BottomPanel.compare),
+      size: const Size(800, 370),
+      after: () => tester.tap(find.text('Vergleichen')),
+    );
   });
 }

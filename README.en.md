@@ -39,23 +39,30 @@ Without installing: download `Prova-Windows.zip`, unzip it and run `Prova.exe`.
 - **Correctly spelt:** in seven-note scales every letter appears exactly once, with double flats or sharps where needed. If a key is hard to read (F♭ major, say), Prova shows the easier one next to it (E major).
 - **Where it comes from:** Prova tells you the parent of a mode, for example “G Super Locrian: 7th mode of A♭ melodic minor”.
 - **Switch the labels:** note names, intervals (1, ♭3, ♯11) or degrees. The root always glows in the pink-to-violet gradient.
-- **Positions:** the whole fretboard or one four-fret position. The other notes stay faintly visible. The arrow keys move to the next position.
-- **Listen:** tap a note to hear it, or play the whole scale up and down.
+- **Positions in three ways:** the whole fretboard, a **four-fret** position, a **three-notes-per-string** pattern (two for pentatonics, like the well-known boxes) or one of the five **CAGED shapes** around the root. The other notes stay faintly visible. The arrow keys move to the next pattern.
+- **Listen:** tap a note to hear it, play the scale up and down, or in a position the whole pattern from bottom to top.
+- **Compare:** Prova puts the closest well-known scale next to yours (or one you choose). What differs glows yellow, the notes of the other scale are dashed. For example: “Super Locrian is Locrian with ♭4 instead of 4”. You can play both one after the other.
+- **Chords of the scale:** triads or seventh chords on every degree (Gm7♭5, A♭m(maj7) …). Tap one to see it on the fretboard and hear it. Prova also tells you which chord a scale fits, for example G Super Locrian over G7alt.
 - **Your guitar:** standard, drop D, DADGAD, open G, open D, half a step down or your own tuning. Plus capo, 12 to 24 frets, left-handed and, if you like, the low string on top.
 - **Names:** international (B, B♭, F♯) or German (H, B, Fis, Es).
 - **Dark or light**, whichever you prefer.
 
-<p align="center"><img src="bilder/lage_hell.png" width="800" alt="Light theme: G Super Locrian in 5th position labelled with intervals"></p>
+<p align="center"><img src="bilder/vergleich.png" width="800" alt="Comparison: G Super Locrian next to G Locrian, the C♭ (♭4) glows yellow, Locrian's C (4) is dashed"></p>
+
+<p align="center"><img src="bilder/akkorde.png" width="800" alt="Chords of G Super Locrian: Gm7♭5 is selected and its notes are marked on the fretboard"></p>
+
+<p align="center"><img src="bilder/caged_hell.png" width="800" alt="Light theme: A minor pentatonic in the E shape (CAGED) labelled with intervals"></p>
+
+Below the fretboard you switch between **Notes**, **Compare** and **Chords** (on a phone with the button to the left of the notes).
 
 Right-click (or long-press) a note for a menu: listen, use it as the root, or start the position there.
 
-**Keyboard shortcuts (Windows):** `c d e f g a b` choose the root (with German names `h` is B and `b` is B♭), `#` or `+` raises and `−` lowers it. `←` and `→` change the position, space plays the scale, `1 2 3` switch between notes, intervals and degrees.
+**Keyboard shortcuts (Windows):** `c d e f g a b` choose the root (with German names `h` is B and `b` is B♭), `#` or `+` raises and `−` lowers it. `←` and `→` change the position or pattern, space plays the scale, `1 2 3` switch between notes, intervals and degrees.
 
 <p align="center"><img src="bilder/handy.png" width="720" alt="Prova on a phone in landscape"></p>
 
 ## Coming soon
 
-- **Positions and understanding:** three-notes-per-string and CAGED positions, comparison with a scale you know (“Super Locrian is Locrian with a flat fourth”), the chords of the scale.
 - **Practice:** fill the gaps, find intervals, recognise scales, through all keys.
 - **Band:** drums, bass and piano accompany you to match the scale, in rock, funk, swing, bossa nova and ballad styles.
 - **Listening:** Prova listens through the microphone and shows the notes you play, plus a tuner.

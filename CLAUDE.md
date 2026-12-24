@@ -6,7 +6,7 @@ Prova übernimmt nur die Grundidee von Frettle (Tonleitern auf dem Griffbrett). 
 
 Der Bauplan liegt als Artifact „Prova Bauplan“ beim Besitzer. Kurzfassung:
 1. **Griffbrett und Tonleitern** (fertig): 33 Tonleitern in allen Tonarten, richtig geschrieben, Beschriftung Noten/Intervalle/Stufen, Lagen mit 4 Bünden, Anhören, Stimmungen, Kapodaster, Linkshänder.
-2. **Lagen und Verstehen** (offen): Lagen umschaltbar als **3 Töne pro Saite und CAGED** (Entscheid des Besitzers: beides), Vergleich mit einer bekannten Tonleiter, Akkorde der Tonleiter.
+2. **Lagen und Verstehen** (fertig): Lagen auf drei Arten (vier Bünde, Töne pro Saite, CAGED), Vergleich mit einer anderen Tonleiter, Akkorde der Tonleiter, „passt zu“. Siehe „Muster, Vergleich, Akkorde“.
 3. **Üben** (offen): Lücken füllen, Intervalle finden, Tonleiter erkennen, durch alle Tonarten. Fortschritt nur auf dem Gerät.
 4. **Band** (offen): Schlagzeug, Bass, Klavier passend zur Tonleiter, **alle fünf Stile** Rock, Funk, Swing, Bossa nova, Ballade (Entscheid des Besitzers). Klang in der App gerechnet, keine Aufnahmen. Erfundene Begleitungen, keine echten Lieder.
 5. **Zuhören** (offen): Tonerkennung über das Mikrofon, Stimmgerät.
@@ -38,6 +38,14 @@ Bass und Ukulele kommen später, erst nach der Gitarre.
 - Gitarre (`guitar.dart`): **Saite 1 = hohe Saite.** `Tuning`-Vorlagen und eigene Stimmung (Abstand pro Saite in Halbtönen zur Standardstimmung), Kapodaster bis 9, Bünde 12/15/19/22/24.
 - Lagen (`hand_position.dart`): 4 Bünde ab `start`; in der ersten Lage gehören die leeren Saiten (bzw. der Kapo-Bund) dazu.
 
+## Muster, Vergleich, Akkorde (Paket 2)
+- **Muster** (`core/music/patterns.dart`, `PatternKind`, `BoardPattern`): `frets` (vier Bünde, `id` = Bund des Zeigefingers, aus `HandPosition`), `perString` (Töne pro Saite: 3 bei 7–9 Tönen, 2 bei Pentatonik/6 Tönen, 4 bei chromatisch; `id` = Stufe, mit der das Muster auf der tiefsten Saite beginnt; feste Stellen `cells`; Muster, die nicht aufs Griffbrett passen, fehlen und erscheinen in der Auswahl blass mit „braucht N Bünde“), `caged` (`id` 0–4 = C A G E D; Bünde-Bereiche für den Grundton C verschoben, bei Moll einen Bund höher; nach Lage geordnet; nur wenn alle Saiten gleich weit von der Standardstimmung weg sind, `tuningShift`). Der Kapodaster ist der Sattel.
+- Einstellungen: `positionKind`, `positionStart` (vier Bünde), `patternId` (die anderen), `pattern` liefert das gültige Muster (`Patterns.pick`, nächstliegendes, wenn es das gewählte nicht mehr gibt). Pfeiltasten: `stepPosition` geht durch die Muster der Art, vor dem ersten kommt das ganze Griffbrett.
+- **Abspielen**: ganzes Griffbrett = eine Oktave ab dem tiefsten Grundton; in einer Lage alle Töne der Lage von tief nach hoch und zurück.
+- **Ansicht unter dem Griffbrett** (`BottomPanel`: Töne, Vergleichen, Akkorde): am Computer Segmente über den Kärtchen, auf dem Handy die Pille links (`_PanelPill`) mit Menü.
+- **Vergleich** (`core/music/compare.dart`, `ScaleComparison`): gleicher Grundton, nach Klang. `changed` (gelb, `DotKind.changed`), `missing` (gestrichelt, `DotKind.missing`), Paare auf derselben Stufe („♭4 statt 4“). Vorschlag: die nächste bekannte Tonleiter (`familiar`), gewählte in `compareId`.
+- **Akkorde** (`core/music/chords.dart`): Stufenakkorde nur bei 7 Tönen mit jeder Stufe einmal (`ScaleChords.available`), Terzen über die Tonleiter geschichtet; Namen aus den Halbtönen (`_names`), sonst Abstände in Klammern. Römische Zahl gross bei grosser Terz. Gewählter Akkord: Grundton mint (`chordRoot`), Töne mit Mint-Ring (`chord`), Rest blass; Anschlag `Sounds.strum` in enger Lage. „passt zu“ (`fitSuffix`) pro Tonleiter von Hand gepflegt.
+
 ## Aufbau
 - `lib/main.dart`: Start, Fenster, Lizenzen der Schriften.
 - `lib/core/settings.dart`: `ProvaSettings` (Format `prova-einstellungen` v1) in `einstellungen.json` im Datenordner. `prova_state.dart`: `ProvaState` + `ProvaScope`; `ProvaState.memory()` für Tests (ohne Datei und ohne Speichertimer).
@@ -54,7 +62,7 @@ flutter analyze
 flutter test
 flutter test tool/screens_test.dart --dart-define=SHOTS=/pfad/zum/ordner   # Bildschirmfotos mit echten Schriften
 ```
-Nach sichtbaren Änderungen Bildschirmfotos ansehen (Desktop dunkel/hell, Handy quer 780×360, Einstellungen).
+Nach sichtbaren Änderungen Bildschirmfotos ansehen (Desktop dunkel/hell, Handy quer 780×360, Einstellungen, Vergleich, Akkorde, Muster, Lage-Auswahl).
 Symbol neu erzeugen: `python3 tool/make_icon.py`.
 
 ## Bauen und Veröffentlichen

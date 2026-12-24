@@ -8,6 +8,7 @@ import '../app/l10n.dart';
 import 'music/hand_position.dart';
 import 'music/names.dart';
 import 'music/note.dart';
+import 'music/patterns.dart';
 import 'settings.dart';
 import 'store/json_files.dart';
 
@@ -54,11 +55,14 @@ class ProvaState extends ChangeNotifier {
     }
   }
 
-  /// Nach Änderungen an Kapodaster oder Bünden muss die Lage noch passen.
+  /// Nach Änderungen an Kapodaster, Bünden oder Tonleiter muss die Lage noch
+  /// passen.
   void _keepPositionValid() {
     final s = settings.positionStart;
-    if (s == null) return;
-    settings.positionStart = HandPosition.clampTo(s, settings.guitar).start;
+    if (s != null) settings.positionStart = HandPosition.clampTo(s, settings.guitar).start;
+    if (settings.positionKind != PatternKind.frets && settings.patternId != null) {
+      settings.patternId = settings.pattern?.id;
+    }
   }
 
   // ---------- Kurze Wege für die Bedienung ----------
@@ -67,24 +71,47 @@ class ProvaState extends ChangeNotifier {
 
   void setScale(String id) => update((s) => s.scaleId = id);
 
-  void setPosition(int? start) => update((s) => s.positionStart = start);
+  /// Lage mit vier Bünden wählen (null = ganzes Griffbrett).
+  void setPosition(int? start) => update((s) {
+    s.positionKind = PatternKind.frets;
+    s.positionStart = start;
+  });
+
+  /// Art und Muster wählen. [id] null = ganzes Griffbrett.
+  void setPattern(PatternKind kind, int? id) => update((s) {
+    s.positionKind = kind;
+    if (kind == PatternKind.frets) {
+      s.positionStart = id;
+    } else {
+      s.patternId = id;
+    }
+  });
+
+  void setPanel(BottomPanel p) => update((s) => s.panel = p);
+
+  void setCompare(String id) => update((s) => s.compareId = id);
+
+  void setChordSize(int n) => update((s) => s.chordSize = n);
 
   void setLabels(LabelMode m) => update((s) => s.labels = m);
 
-  /// Lage eins weiter (+1) oder zurück (−1). Vor der ersten Lage kommt das
-  /// ganze Griffbrett.
+  /// Lage oder Muster eins weiter (+1) oder zurück (−1). Vor dem ersten
+  /// kommt das ganze Griffbrett.
   void stepPosition(int delta) {
-    final g = settings.guitar;
-    final current = settings.positionStart;
+    final s = settings;
+    final kind = s.positionKind;
+    final all = Patterns.of(kind, s.scale, s.guitar);
+    if (all.isEmpty) return;
+    final current = s.pattern;
     if (current == null) {
-      if (delta > 0) setPosition(HandPosition.first(g));
+      if (delta > 0) setPattern(kind, all.first.id);
       return;
     }
-    final next = current + delta;
-    if (next < HandPosition.first(g)) {
-      setPosition(null);
-    } else if (next <= HandPosition.lastStart(g)) {
-      setPosition(next);
+    final i = all.indexOf(current) + delta;
+    if (i < 0) {
+      setPattern(kind, null);
+    } else if (i < all.length) {
+      setPattern(kind, all[i].id);
     }
   }
 

@@ -2,10 +2,23 @@ import 'package:flutter/material.dart';
 
 import '../app/l10n.dart';
 import 'music/guitar.dart';
-import 'music/hand_position.dart';
+import 'music/compare.dart';
 import 'music/names.dart';
+import 'music/patterns.dart';
 import 'music/note.dart';
 import 'music/scales.dart';
+
+/// Was unter dem Griffbrett steht.
+enum BottomPanel {
+  /// Die Töne der Tonleiter.
+  notes,
+
+  /// Vergleich mit einer anderen Tonleiter.
+  compare,
+
+  /// Die Akkorde der Tonleiter.
+  chords,
+}
 
 /// Alles, was Prova sich merkt. Gespeichert in `einstellungen.json`.
 /// Die JSON-Schlüssel nie übersetzen oder umbenennen.
@@ -14,6 +27,11 @@ class ProvaSettings {
     this.root = const Note(Letter.g),
     this.scaleId = 'altered',
     this.positionStart,
+    this.positionKind = PatternKind.frets,
+    this.patternId,
+    this.panel = BottomPanel.notes,
+    this.compareId,
+    this.chordSize = 4,
     this.labels = LabelMode.names,
     this.naming = NoteNaming.german,
     this.tuningId = 'standard',
@@ -31,8 +49,25 @@ class ProvaSettings {
   Note root;
   String scaleId;
 
-  /// Gewählte Lage (Bund des Zeigefingers), null = ganzes Griffbrett.
+  /// Gewählte Lage bei „Vier Bünde“ (Bund des Zeigefingers), null = ganzes
+  /// Griffbrett.
   int? positionStart;
+
+  /// Wie das Griffbrett geteilt wird: vier Bünde, Töne pro Saite oder CAGED.
+  PatternKind positionKind;
+
+  /// Gewähltes Muster bei „Töne pro Saite“ (Stufe) und CAGED (Form), null =
+  /// ganzes Griffbrett.
+  int? patternId;
+
+  /// Was unter dem Griffbrett steht: Töne, Vergleich oder Akkorde.
+  BottomPanel panel;
+
+  /// Tonleiter zum Vergleichen, null = die nächstverwandte bekannte.
+  String? compareId;
+
+  /// Akkorde als Dreiklänge (3) oder Vierklänge (4).
+  int chordSize;
   LabelMode labels;
   NoteNaming naming;
   String tuningId;
@@ -57,9 +92,17 @@ class ProvaSettings {
   Tuning get tuning => Tuning.byId(tuningId, customOffsets: customOffsets);
   Guitar get guitar => Guitar(tuning: tuning, capo: capo, frets: frets);
 
-  HandPosition? get position {
-    final s = positionStart;
-    return s == null ? null : HandPosition.clampTo(s, guitar);
+  /// Gewählte Lage oder gewähltes Muster, null = ganzes Griffbrett.
+  int? get patternChoice => positionKind == PatternKind.frets ? positionStart : patternId;
+
+  /// Das Stück Griffbrett, das gerade gilt. Null = ganzes Griffbrett.
+  BoardPattern? get pattern => Patterns.pick(positionKind, patternChoice, scale, guitar);
+
+  /// Tonleiter zum Vergleichen (gleicher Grundton).
+  ScaleType get compareType {
+    final chosen = Scales.tryById(compareId);
+    if (chosen != null && chosen.id != scaleId) return chosen;
+    return ScaleComparison.suggestions(scaleType, count: 1).first;
   }
 
   Map<String, dynamic> toJson() => {
@@ -68,6 +111,11 @@ class ProvaSettings {
     'root': root.key,
     'scale': scaleId,
     'position': positionStart,
+    'positionKind': positionKind.name,
+    'pattern': patternId,
+    'panel': panel.name,
+    'compare': compareId,
+    'chordSize': chordSize,
     'labels': labels.name,
     'naming': naming.name,
     'tuning': tuningId,
@@ -104,6 +152,11 @@ class ProvaSettings {
       root: Note.tryParse(j['root'] as String?) ?? const Note(Letter.g),
       scaleId: Scales.tryById(j['scale'] as String?)?.id ?? 'altered',
       positionStart: j['position'] is num ? (j['position'] as num).toInt() : null,
+      positionKind: byName(PatternKind.values, j['positionKind'], PatternKind.frets),
+      patternId: j['pattern'] is num ? (j['pattern'] as num).toInt() : null,
+      panel: byName(BottomPanel.values, j['panel'], BottomPanel.notes),
+      compareId: Scales.tryById(j['compare'] as String?)?.id,
+      chordSize: j['chordSize'] == 3 ? 3 : 4,
       labels: byName(LabelMode.values, j['labels'], LabelMode.names),
       naming: byName(NoteNaming.values, j['naming'], NoteNaming.german),
       tuningId: j['tuning'] as String? ?? 'standard',

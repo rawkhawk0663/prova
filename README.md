@@ -39,23 +39,30 @@ Ohne Installation: Lade `Prova-Windows.zip` herunter, entpacke die Datei und sta
 - **Richtig geschrieben:** In siebentönigen Tonleitern kommt jeder Stammton genau einmal vor, wenn nötig mit Doppel-♭ oder Doppel-♯. Ist eine Tonart schwer zu lesen (zum Beispiel Fes-Dur), zeigt Prova die leichtere daneben (E-Dur).
 - **Herkunft:** Prova sagt, woher ein Modus stammt, zum Beispiel „G-Superlokrisch: 7. Modus von As-Melodisch-Moll“.
 - **Beschriftung umschalten:** Notennamen, Intervalle (1, ♭3, ♯11) oder Stufen. Der Grundton leuchtet immer im Pink-Violett-Verlauf.
-- **Lagen:** Das ganze Griffbrett oder eine Lage mit vier Bünden. Die übrigen Töne bleiben blass sichtbar. Mit den Pfeiltasten geht es zur nächsten Lage.
-- **Anhören:** Ton antippen und hören, oder die ganze Tonleiter hinauf und hinunter abspielen.
+- **Lagen auf drei Arten:** Das ganze Griffbrett, eine Lage mit **vier Bünden**, ein Muster mit **3 Tönen pro Saite** (bei der Pentatonik 2, wie in den bekannten Boxen) oder eine der fünf **CAGED-Formen** um den Grundton. Die übrigen Töne bleiben blass sichtbar. Mit den Pfeiltasten geht es zum nächsten Muster.
+- **Anhören:** Ton antippen und hören, die Tonleiter hinauf und hinunter abspielen oder in einer Lage das ganze Muster von unten nach oben.
+- **Vergleichen:** Prova legt die nächstverwandte bekannte Tonleiter daneben (oder eine, die du wählst). Was anders ist, leuchtet gelb, die Töne der anderen Tonleiter sind gestrichelt. Zum Beispiel: „Superlokrisch ist Lokrisch mit ♭4 statt 4“. Auf Wunsch hörst du beide nacheinander.
+- **Akkorde der Tonleiter:** Drei- oder Vierklänge auf jeder Stufe (Gm7♭5, Asm(maj7) …). Antippen zeigt den Akkord auf dem Griffbrett und spielt ihn. Dazu sagt Prova, zu welchem Akkord eine Tonleiter passt, zum Beispiel G-Superlokrisch zu G7alt.
 - **Deine Gitarre:** Standard, Drop D, DADGAD, Open G, Open D, einen halben Ton tiefer oder eine eigene Stimmung. Dazu Kapodaster, 12 bis 24 Bünde, Linkshänder und auf Wunsch die tiefe Saite oben.
 - **Namen:** deutsch (H, B, Fis, Es) oder international (B, B♭, F♯).
 - **Dunkel oder hell**, ganz nach Geschmack.
 
-<p align="center"><img src="bilder/lage_hell.png" width="800" alt="Helles Design: G-Superlokrisch in der 5. Lage mit Intervallen beschriftet"></p>
+<p align="center"><img src="bilder/vergleich.png" width="800" alt="Vergleich: G-Superlokrisch neben G-Lokrisch, das Ces (♭4) leuchtet gelb, das C (4) von Lokrisch ist gestrichelt"></p>
+
+<p align="center"><img src="bilder/akkorde.png" width="800" alt="Akkorde von G-Superlokrisch: Gm7♭5 ist gewählt, seine Töne sind auf dem Griffbrett markiert"></p>
+
+<p align="center"><img src="bilder/caged_hell.png" width="800" alt="Helles Design: A-Moll-Pentatonik in der E-Form (CAGED) mit Intervallen beschriftet"></p>
+
+Unter dem Griffbrett schaltest du zwischen **Töne**, **Vergleichen** und **Akkorde** um (auf dem Handy über den Knopf links neben den Tönen).
 
 Rechtsklick (oder langes Drücken) auf einen Ton öffnet ein Menü: anhören, als Grundton nehmen oder die Lage dort beginnen.
 
-**Tastenkürzel (Windows):** `c d e f g a h` wählen den Grundton, `b` das B, `#` oder `+` erhöht und `−` erniedrigt ihn. `←` und `→` wechseln die Lage, die Leertaste spielt die Tonleiter ab, `1 2 3` schalten zwischen Noten, Intervallen und Stufen.
+**Tastenkürzel (Windows):** `c d e f g a h` wählen den Grundton, `b` das B, `#` oder `+` erhöht und `−` erniedrigt ihn. `←` und `→` wechseln Lage oder Muster, die Leertaste spielt die Tonleiter ab, `1 2 3` schalten zwischen Noten, Intervallen und Stufen.
 
 <p align="center"><img src="bilder/handy.png" width="720" alt="Prova auf dem Handy im Querformat"></p>
 
 ## Kommt bald
 
-- **Lagen und Verstehen:** Lagen mit drei Tönen pro Saite und nach dem CAGED-System, Vergleich mit einer bekannten Tonleiter („Superlokrisch ist Lokrisch mit tiefer Quarte“), Akkorde der Tonleiter.
 - **Üben:** Lücken füllen, Intervalle finden, Tonleitern erkennen, durch alle Tonarten.
 - **Band:** Schlagzeug, Bass und Klavier begleiten passend zur Tonleiter, in Rock, Funk, Swing, Bossa nova und Ballade.
 - **Zuhören:** Prova hört über das Mikrofon mit und zeigt die gespielten Töne, dazu ein Stimmgerät.

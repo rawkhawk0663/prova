@@ -17,6 +17,18 @@ enum DotKind {
 
   /// Ton der Tonleiter ausserhalb der gewählten Lage: blass.
   faded,
+
+  /// Beim Vergleich: Dieser Ton ist anders (Gelb-Pink-Verlauf).
+  changed,
+
+  /// Beim Vergleich: Hier läge der Ton der anderen Tonleiter (leerer Ring).
+  missing,
+
+  /// Grundton des gewählten Akkords (Mint-Blau-Verlauf).
+  chordRoot,
+
+  /// Ton des gewählten Akkords (weiss mit Mint-Ring).
+  chord,
 }
 
 /// Ein Punkt auf dem Griffbrett.
@@ -367,6 +379,30 @@ class _BoardPainter extends CustomPainter {
         case DotKind.faded:
           canvas.drawCircle(c, dot * 0.86, Paint()..color = Colors.white.withValues(alpha: 0.16));
           _label(canvas, d.label, c, dot * 0.86, Colors.white.withValues(alpha: 0.5));
+        case DotKind.changed:
+          canvas.drawCircle(c.translate(0, 1.5), dot, Paint()..color = Colors.black38);
+          canvas.drawCircle(c, dot, Paint()..shader = gradientOf(ProvaColors.sun).createShader(rect));
+          _label(canvas, d.label, c, dot, _dotInk);
+        case DotKind.missing:
+          canvas.drawCircle(c, dot * 0.84, Paint()..color = Colors.black.withValues(alpha: 0.25));
+          _dashedCircle(canvas, c, dot * 0.84, Colors.white.withValues(alpha: 0.7));
+          _label(canvas, d.label, c, dot * 0.84, Colors.white.withValues(alpha: 0.75));
+        case DotKind.chordRoot:
+          canvas.drawCircle(c.translate(0, 1.5), dot, Paint()..color = Colors.black38);
+          canvas.drawCircle(c, dot, Paint()..shader = gradientOf(ProvaColors.mint).createShader(rect));
+          _label(canvas, d.label, c, dot, Colors.white);
+        case DotKind.chord:
+          canvas.drawCircle(c.translate(0, 1.5), dot, Paint()..color = Colors.black38);
+          canvas.drawCircle(c, dot, Paint()..color = Colors.white);
+          canvas.drawCircle(
+            c,
+            dot - 2,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 4
+              ..shader = gradientOf(ProvaColors.mint).createShader(rect),
+          );
+          _label(canvas, d.label, c, dot * 0.92, _dotInk);
       }
       if (ring) {
         canvas.drawCircle(
@@ -378,6 +414,19 @@ class _BoardPainter extends CustomPainter {
             ..color = ProvaColors.teal,
         );
       }
+    }
+  }
+
+  /// Gestrichelter Kreis (Ton der anderen Tonleiter beim Vergleich).
+  void _dashedCircle(Canvas canvas, Offset c, double r, Color color) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = color;
+    const dashes = 12;
+    const sweep = 2 * pi / dashes;
+    for (var i = 0; i < dashes; i++) {
+      canvas.drawArc(Rect.fromCircle(center: c, radius: r), i * sweep, sweep * 0.55, false, paint);
     }
   }
 
