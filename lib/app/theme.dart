@@ -70,7 +70,7 @@ class Palette {
     ink: Color(0xFFF3F4F6),
     track: Color(0xFF2A2C32),
     chosen: Color(0xFF2E3037),
-    rootDot: [Color(0xFFE94BA3), Color(0xFF7F4DF3)],
+    rootDot: [Color(0xFFDC3A94), Color(0xFF7A45F0)],
     goldText: Color(0xFFFFC83D),
     brand: [Color(0xFFFF7AC6), Color(0xFF9A6BFF)],
     mint: [Color(0xFF6EF0B5), Color(0xFF4C7CF0)],
