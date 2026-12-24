@@ -71,7 +71,7 @@ Prova remembers what you know and asks the rest more often. Your progress for ea
 
 ## Band
 
-- **Matched to the scale:** Dorian over a minor chord with a major sixth, Mixolydian over I and ♭VII, Super Locrian over G7alt resolving to Cmaj7. Every scale has several chord progressions, and the pentatonic and blues scales also have a 12-bar blues.
+- **Matched to the scale:** Dorian over a minor chord with a major sixth, Mixolydian over I and ♭VII, Super Locrian over G7alt resolving to Cmaj7. Almost every scale has several chord progressions to choose from, and the minor pentatonic and the blues scales also have a 12-bar blues.
 - **Five styles:** rock, funk, swing, bossa nova and ballad, in 4/4 or 3/4, from 50 to 200 beats per minute.
 - **Read along:** the notes of the chord being played light up on the fretboard. Where the scale does not fit, only the chord tones remain.
 - **Travel through the keys:** if you like, the band moves up a fourth every 4 or 8 bars until you have played all twelve keys (every 12 or 24 bars for the blues).

@@ -71,7 +71,7 @@ Prova merkt sich, was schon sitzt, und fragt Unsicheres öfter. Der Fortschritt 
 
 ## Band
 
-- **Passend zur Tonleiter:** Dorisch über Moll mit grosser Sexte, Mixolydisch über I und ♭VII, Superlokrisch über G7alt mit Auflösung nach Cmaj7. Jede Tonleiter hat mehrere Akkordfolgen, die Pentatoniken und Blues-Tonleitern dazu einen 12-Takte-Blues.
+- **Passend zur Tonleiter:** Dorisch über Moll mit grosser Sexte, Mixolydisch über I und ♭VII, Superlokrisch über G7alt mit Auflösung nach Cmaj7. Fast jede Tonleiter hat mehrere Akkordfolgen zur Wahl, die Moll-Pentatonik und die Blues-Tonleitern auch einen 12-Takte-Blues.
 - **Fünf Stile:** Rock, Funk, Swing, Bossa nova und Ballade, im 4/4- oder 3/4-Takt, mit 50 bis 200 Schlägen pro Minute.
 - **Mitlesen:** Die Töne des klingenden Akkords leuchten auf dem Griffbrett. Wo die Tonleiter nicht passt, bleiben nur die Akkordtöne übrig.
 - **Tonart wandern lassen:** Auf Wunsch geht es alle 4 oder 8 Takte eine Quarte höher, bis du durch alle zwölf Tonarten bist (beim Blues alle 12 oder 24 Takte).
